@@ -16,6 +16,7 @@ import ntptime
 import json
 import os
 import gc
+import ubinascii
 
 # ╔══════════════════════════════════════════════════════╗
 # ║                    WIFI AUTO                         ║
@@ -25,12 +26,28 @@ time.sleep_ms(1500)
 if btnA.isPressed():
     raise SystemExit   # maintenir A au boot = rester dans UIFlow
 
-wifiCfg.doConnect('Zakaria', '12345678')
+# Liste des réseaux (ordre = priorité)
+WIFI_NETWORKS = [
+    ('Sunrise_2.4GHz_8E1A20', '7tgH1w4EZy3q'),
+    ('Zakaria',               '12345678'),
+    ('iot-unil',              '4u6uch4hpY9pJ2f9'),
+]
+
 _wlan = network.WLAN(network.STA_IF)
-for _ in range(20):
-    if _wlan.isconnected():
-        break
-    time.sleep_ms(500)
+try:    _wlan.active(True)
+except: pass
+
+def _wifi_try_connect(ssid, password, timeout_s=8):
+    """Tente une connexion ; True si OK avant timeout."""
+    try:    wifiCfg.doConnect(ssid, password)
+    except: pass
+    for _ in range(timeout_s * 2):
+        try:
+            if _wlan.isconnected():
+                return True
+        except: pass
+        time.sleep_ms(500)
+    return False
 
 # ╔══════════════════════════════════════════════════════╗
 # ║                    CONFIGURATION                     ║
@@ -51,9 +68,9 @@ RESP_HOST     = 'weather-resp-622761578105.europe-west6.run.app'
 
 VOICE_FILE      = '/flash/voice.wav'
 RESP_FILE_FLASH = '/flash/res/resp.wav'
-RECORD_SECONDS  = 3
+RECORD_SECONDS  = 7
 
-ROOMS = ['Salon', 'Chambre', 'Cuisine', 'Bureau']
+ROOMS = ['Salon', 'Chambre', 'Cuisine', 'Bureau', 'Balcon']
 
 FREQ_OPTS = [
     ('30s',  30000),
@@ -90,12 +107,16 @@ PAGE_FORECAST = 2
 PAGE_CLOUD    = 3
 PAGE_SETTINGS = 4
 PAGE_VOICE    = 5
-TOTAL_PAGES   = 6
+PAGE_WIFI_SEL = 6
+TOTAL_PAGES   = 7
+NAV_PAGES     = [PAGE_HOME, PAGE_INDOOR, PAGE_FORECAST, PAGE_CLOUD,
+                 PAGE_VOICE, PAGE_SETTINGS, PAGE_WIFI_SEL]
 
 current_page = PAGE_HOME
 prev_page    = PAGE_HOME
 room_idx     = 0
 settings_sel = 0
+wifi_sel_idx = 0
 
 wifi_ok         = False
 cloud_status    = 'En attente'
@@ -108,7 +129,7 @@ weather_main = '--'
 weather_desc = '--'
 forecast_1 = forecast_2 = forecast_3 = '--'
 
-indoor_temp = indoor_hum = tvoc_val = eco2_val = '--'
+indoor_temp = indoor_hum = '--'
 motion_on = False
 
 t_clock = t_iread = t_wifi = t_wfetch = t_isend = t_wsend = t_ntp = 0
@@ -123,6 +144,7 @@ _spin_i = 0
 screen = M5Screen()
 screen.clean_screen()
 screen.set_screen_bg_color(C_BG)
+boot_msg = M5Label('Demarrage...', x=8, y=108, color=C_MUT, font=FONT_MONT_14)
 
 # ── HEADER (permanent) ───────────────────────────────
 h_room = M5Label('Salon',    x=8,   y=4,  color=C_ACCENT, font=FONT_MONT_14)
@@ -149,12 +171,9 @@ h0_api  = M5Label('',     x=8, y=182, color=C_MUT, font=FONT_MONT_10)
 
 # ── PAGE 1 — INDOOR ──────────────────────────────────
 i_pg     = M5Label('INDOOR', x=8, y=32,  color=C_MUT, font=FONT_MONT_10)
-i_temp   = M5Label('',       x=8, y=50,  color=C_PRI, font=FONT_MONT_14)
-i_hum    = M5Label('',       x=8, y=82,  color=C_PRI, font=FONT_MONT_14)
-i_sep    = M5Label('- - - - - - - - - - - - - - -', x=8, y=110, color=C_SEP, font=FONT_MONT_10)
-i_tvoc   = M5Label('',       x=8, y=124, color=C_PRI, font=FONT_MONT_14)
-i_eco2   = M5Label('',       x=8, y=156, color=C_PRI, font=FONT_MONT_14)
-i_motion = M5Label('',       x=8, y=184, color=C_MUT, font=FONT_MONT_10)
+i_temp   = M5Label('',       x=8, y=60,  color=C_PRI, font=FONT_MONT_14)
+i_hum    = M5Label('',       x=8, y=100, color=C_PRI, font=FONT_MONT_14)
+i_motion = M5Label('',       x=8, y=150, color=C_MUT, font=FONT_MONT_14)
 
 # ── PAGE 2 — FORECAST ────────────────────────────────
 fc_pg  = M5Label('FORECAST', x=8, y=32,  color=C_MUT, font=FONT_MONT_10)
@@ -199,10 +218,21 @@ vc_r_tag   = M5Label('',               x=8,  y=155, color=C_MUT,    font=FONT_MO
 vc_r1      = M5Label('',               x=8,  y=170, color=C_OK,     font=FONT_MONT_10)
 vc_r2      = M5Label('',               x=8,  y=186, color=C_OK,     font=FONT_MONT_10)
 
+# ── PAGE 6 — WIFI SELECTOR ───────────────────────────
+wf_pg     = M5Label('WIFI',  x=8,  y=32,  color=C_MUT,    font=FONT_MONT_10)
+wf_title  = M5Label('Choisir un reseau', x=8, y=52, color=C_ACCENT, font=FONT_MONT_14)
+wf_c0     = M5Label('',      x=4,  y=90,  color=C_ACCENT, font=FONT_MONT_14)
+wf_n0     = M5Label(WIFI_NETWORKS[0][0][:32], x=20, y=90,  color=C_PRI, font=FONT_MONT_14)
+wf_c1     = M5Label('',      x=4,  y=118, color=C_ACCENT, font=FONT_MONT_14)
+wf_n1     = M5Label(WIFI_NETWORKS[1][0][:32], x=20, y=118, color=C_PRI, font=FONT_MONT_14)
+wf_c2     = M5Label('',      x=4,  y=146, color=C_ACCENT, font=FONT_MONT_14)
+wf_n2     = M5Label(WIFI_NETWORKS[2][0][:32], x=20, y=146, color=C_PRI, font=FONT_MONT_14)
+wf_status = M5Label('',      x=8,  y=184, color=C_MUT,    font=FONT_MONT_10)
+
 # ── GROUPES PAR PAGE ─────────────────────────────────
 PAGES = [
     [h0_pg, h0_temp, h0_unit, h0_main, h0_desc, h0_sep2, h0_date, h0_api],
-    [i_pg, i_temp, i_hum, i_sep, i_tvoc, i_eco2, i_motion],
+    [i_pg, i_temp, i_hum, i_motion],
     [fc_pg, fc_f1, fc_f2, fc_f3, fc_api],
     [cl_pg, cl_wifi, cl_stat, cl_last, cl_ni, cl_nw],
     [st_pg, st_c0, st_l0, st_v0, st_sep0,
@@ -211,6 +241,7 @@ PAGES = [
     [vc_pg, vc_status, vc_step, vc_spin,
              vc_q_tag, vc_q1, vc_q2,
              vc_r_tag, vc_r1, vc_r2],
+    [wf_pg, wf_title, wf_c0, wf_n0, wf_c1, wf_n1, wf_c2, wf_n2, wf_status],
 ]
 
 BTN_MAP = {
@@ -220,20 +251,21 @@ BTN_MAP = {
     PAGE_CLOUD:    ('◄ prev', 'SEND',   'next ►'),
     PAGE_SETTINGS: ('▼ val',  'suivant', '▲ val'),
     PAGE_VOICE:    ('◄ prev', 'PARLER', 'next ►'),
+    PAGE_WIFI_SEL: ('retour', 'CONNECT', 'reseau'),
 }
+
+for _pg in PAGES:
+    for _w in _pg:
+        _w.set_hidden(True)
 
 # ╔══════════════════════════════════════════════════════╗
 # ║                     SENSORS                          ║
 # ╚══════════════════════════════════════════════════════╝
-env3 = None; pir = None; gas = None
+env3 = None; pir = None
 try:    env3 = unit.get(unit.ENV3, unit.PORTA)
 except: pass
 try:    pir  = unit.get(unit.PIR,  unit.PORTB)
 except: pass
-try:    gas  = unit.get(unit.TVOC, unit.PORTA)
-except:
-    try:    gas = unit.get(unit.SGP30, unit.PORTA)
-    except: pass
 
 mic = MicRecord()
 
@@ -263,6 +295,9 @@ def safe_close(r):
     except: pass
 def free_ram():
     gc.collect()
+def boot_status(text, color=C_MUT):
+    boot_msg.set_text(str(text)[:38])
+    boot_msg.set_text_color(color)
 def safe_remove(path):
     try:    os.remove(path)
     except: pass
@@ -413,19 +448,76 @@ def https_post_audio_to_file(host, port, path, payload_dict, api_key, out_file):
             except: pass
 
 # ╔══════════════════════════════════════════════════════╗
-# ║         ENCODE WAV BASE64 CHUNKED (économise RAM)    ║
+# ║       HTTPS POST WAV BASE64 (stream, RAM faible)     ║
 # ╚══════════════════════════════════════════════════════╝
-def encode_wav_chunked(filepath):
-    import ubinascii
-    result = ''
-    with open(filepath, 'rb') as f:
+def https_post_wav_file_voice(host, port, path, filepath, language_code, api_key):
+    sz = file_size(filepath)
+    if sz <= 0:
+        return None, 'empty audio file'
+
+    prefix = b'{"audio_base64":"'
+    suffix = ('","language_code":"' + language_code + '"}').encode('utf-8')
+    b64_len = ((sz + 2) // 3) * 4
+    content_len = len(prefix) + b64_len + len(suffix)
+
+    req = (
+        'POST ' + path + ' HTTP/1.1\r\n'
+        'Host: ' + host + '\r\n'
+        'Content-Type: application/json\r\n'
+        'x-api-key: ' + api_key + '\r\n'
+        'Content-Length: ' + str(content_len) + '\r\n'
+        'Connection: close\r\n\r\n'
+    ).encode('utf-8')
+
+    s = ss = f = None
+    try:
+        addr = usocket.getaddrinfo(host, port, 0, usocket.SOCK_STREAM)[0][-1]
+        s = usocket.socket(usocket.AF_INET, usocket.SOCK_STREAM)
+        s.settimeout(45)
+        s.connect(addr)
+        ss = ussl.wrap_socket(s, server_hostname=host)
+
+        ss.write(req)
+        ss.write(prefix)
+
+        f = open(filepath, 'rb')
         while True:
             chunk = f.read(384)   # 384 → 512 chars base64
             if not chunk: break
-            result += ubinascii.b2a_base64(chunk).decode().replace('\n', '')
+            b64 = ubinascii.b2a_base64(chunk)
+            if b64 and b64[-1] == 10:
+                b64 = b64[:-1]
+            ss.write(b64)
             free_ram()
             vc_spin_tick()
-    return result
+
+        f.close(); f = None
+        ss.write(suffix)
+
+        raw = b''
+        while True:
+            chunk = ss.read(512)
+            if not chunk: break
+            raw += chunk
+            vc_spin_tick()
+
+        first_line  = raw.split(b'\r\n')[0].decode('utf-8')
+        status_code = int(first_line.split(' ')[1])
+        parts       = raw.split(b'\r\n\r\n', 1)
+        body_text   = parts[1].decode('utf-8') if len(parts) > 1 else ''
+        return status_code, body_text
+    except Exception as e:
+        return None, str(e)
+    finally:
+        if f:
+            try: f.close()
+            except: pass
+        if ss:
+            try: ss.close()
+            except: pass
+        elif s:
+            try: s.close()
+            except: pass
 
 # ╔══════════════════════════════════════════════════════╗
 # ║                   VOICE FLOW                         ║
@@ -436,20 +528,26 @@ def voice_flow():
         free_ram()
 
         # Feedback immédiat
-        vc_set_status('Bouton detecte !', C_WARN)
-        wait_ms(200)
+        vc_set_status('Preparez-vous...', C_WARN)
+        vc_set_step('Parlez normalement, pas besoin de crier')
+        wait_ms(1200)
 
-        # Compte à rebours
-        for i in range(3, 0, -1):
-            vc_set_status('Parlez dans ' + str(i) + 's...', C_WARN)
-            wait_ms(1000)
+        # Bip sonore = top depart (comme un dictaphone)
+        try:    speaker.sing(1200, 1, 200)
+        except: pass
+        wait_ms(150)
 
         vc_set_status('>>> PARLEZ MAINTENANT <<<', C_ERR)
-        wait_ms(100)
+        vc_set_step('1/5  Enregistrement (' + str(RECORD_SECONDS) + 's)...')
 
         # 1/5 Enregistrement
-        vc_set_step('1/5  Enregistrement...')
         mic.record2file(RECORD_SECONDS, VOICE_FILE)
+
+        # Bip de fin
+        try:    speaker.sing(800, 1, 150)
+        except: pass
+
+        vc_set_status('Enregistrement termine', C_ACCENT)
         free_ram()
 
         sz = file_size(VOICE_FILE)
@@ -459,19 +557,13 @@ def voice_flow():
 
         vc_set_status('Traitement en cours...', C_ACCENT)
 
-        # 2/5 Encodage base64
-        vc_set_step('2/5  Encodage audio...')
-        audio_b64 = encode_wav_chunked(VOICE_FILE)
-        free_ram()
-
-        # 3/5 STT
-        vc_set_step('3/5  Transcription...')
-        code, body = https_post_json_voice(
+        # 2/5 + 3/5 Envoi audio et transcription sans charger tout le WAV en RAM
+        vc_set_step('2/5  Envoi audio...')
+        code, body = https_post_wav_file_voice(
             VOICE_HOST, 443, '/',
-            {'audio_base64': audio_b64, 'language_code': 'fr-FR'},
+            VOICE_FILE, 'fr-FR',
             CLOUD_API_KEY
         )
-        audio_b64 = None
         free_ram()
 
         if code is None:
@@ -570,11 +662,12 @@ def _set_btn_labels(p):
 
 def _draw_dots():
     dots = ''
-    for i in range(TOTAL_PAGES):
-        dots += ('●' if i == current_page else '○')
+    for p in NAV_PAGES:
+        dots += ('●' if p == current_page else '○')
     f_dots.set_text(dots)
 
 def show_page():
+    boot_msg.set_hidden(True)
     for pg in PAGES:
         for w in pg:
             w.set_hidden(True)
@@ -604,8 +697,6 @@ def _draw_page():
     elif p == PAGE_INDOOR:
         i_temp.set_text('Temp      ' + str(indoor_temp) + ' C')
         i_hum.set_text('Humidite  ' + str(indoor_hum) + ' %')
-        i_tvoc.set_text('TVOC      ' + str(tvoc_val))
-        i_eco2.set_text('eCO2      ' + str(eco2_val))
         i_motion.set_text('Mouvement : ' + ('Detecte !' if motion_on else 'Aucun'))
         i_motion.set_text_color(C_WARN if motion_on else C_MUT)
 
@@ -633,6 +724,33 @@ def _draw_page():
     elif p == PAGE_VOICE:
         pass   # géré dynamiquement par voice_flow()
 
+    elif p == PAGE_WIFI_SEL:
+        _draw_wifi_sel()
+
+def _draw_wifi_sel():
+    cursors = [wf_c0, wf_c1, wf_c2]
+    labels  = [wf_n0, wf_n1, wf_n2]
+    for i in range(len(WIFI_NETWORKS)):
+        cursors[i].set_text('►' if wifi_sel_idx == i else ' ')
+        labels[i].set_text_color(C_PRI if wifi_sel_idx == i else C_MUT)
+
+def _wifi_sel_connect():
+    global wifi_ok, current_page
+    ssid, pw = WIFI_NETWORKS[wifi_sel_idx]
+    wf_status.set_text('Connexion a ' + ssid[:22] + '...')
+    wf_status.set_text_color(C_WARN)
+    if _wifi_try_connect(ssid, pw, timeout_s=10):
+        wifi_ok = True
+        wf_status.set_text('Connecte ! ' + ssid[:20])
+        wf_status.set_text_color(C_OK)
+        sync_ntp()
+        wait_ms(700)
+        current_page = prev_page
+        show_page()
+    else:
+        wf_status.set_text('Echec. Reessaie.')
+        wf_status.set_text_color(C_ERR)
+
 def _draw_settings():
     st_c0.set_text('►' if settings_sel == 0 else ' ')
     st_c1.set_text('►' if settings_sel == 1 else ' ')
@@ -649,6 +767,18 @@ def redraw():
     _draw_header()
     _draw_page()
 
+def nav_page(delta):
+    global current_page, prev_page
+    try:
+        nav_i = NAV_PAGES.index(current_page)
+    except:
+        nav_i = 0
+    next_page = NAV_PAGES[(nav_i + delta) % len(NAV_PAGES)]
+    if next_page == PAGE_SETTINGS or next_page == PAGE_WIFI_SEL:
+        prev_page = current_page
+    current_page = next_page
+    show_page()
+
 # ╔══════════════════════════════════════════════════════╗
 # ║                   WIFI & TIME                        ║
 # ╚══════════════════════════════════════════════════════╝
@@ -656,10 +786,33 @@ def check_wifi():
     global wifi_ok
     try:    wifi_ok = wifiCfg.is_connected()
     except: wifi_ok = False
+    if not wifi_ok:
+        try:    wifi_ok = _wlan.isconnected()
+        except: pass
+
+def wifi_auto_connect():
+    global wifi_ok
+
+    # Si UIFlow a deja connecte le WiFi, on garde cette connexion.
+    check_wifi()
+    if wifi_ok:
+        boot_status('WiFi deja connecte', C_OK)
+        return True
+
+    for ssid, pw in WIFI_NETWORKS:
+        boot_status('WiFi: ' + ssid[:28], C_WARN)
+        if _wifi_try_connect(ssid, pw, timeout_s=5):
+            wifi_ok = True
+            boot_status('WiFi connecte', C_OK)
+            return True
+
+    wifi_ok = False
+    boot_status('WiFi hors ligne', C_ERR)
+    return False
 
 def sync_ntp():
     global time_valid
-    try:    ntptime.client(host='pool.ntp.org', timezone=1); time_valid = True
+    try:    ntptime.client(host='pool.ntp.org', timezone=2); time_valid = True
     except:
         try:    ntptime.settime(); time_valid = True
         except: pass
@@ -702,6 +855,14 @@ def fetch_forecast():
         safe_close(r)
 
 def do_weather_fetch():
+    global outdoor_temp, weather_main, weather_desc, forecast_1, forecast_2, forecast_3
+    if not wifi_ok:
+        outdoor_temp = '--'
+        weather_main = 'No WiFi'
+        weather_desc = '--'
+        forecast_1 = forecast_2 = forecast_3 = '--'
+        redraw()
+        return
     fetch_weather(); fetch_forecast(); redraw()
 
 # ╔══════════════════════════════════════════════════════╗
@@ -745,17 +906,12 @@ def _https_post(host, path, payload):
             except: pass
 
 def read_indoor():
-    global indoor_temp, indoor_hum, tvoc_val, eco2_val, motion_on
+    global indoor_temp, indoor_hum, motion_on
     if env3:
         try:    indoor_temp = str(round(env3.temperature, 1))
         except: indoor_temp = '--'
         try:    indoor_hum  = str(round(env3.humidity, 1))
         except: indoor_hum  = '--'
-    if gas:
-        try:    tvoc_val = str(gas.tvoc);  eco2_val = str(gas.eco2)
-        except:
-            try:    tvoc_val = str(gas.TVOC); eco2_val = str(gas.eCO2)
-            except: tvoc_val = '--'; eco2_val = '--'
     if pir:
         try:    motion_on = bool(pir.state)
         except: motion_on = False
@@ -767,8 +923,9 @@ def send_indoor():
         'room'            : room(),
         'indoor_temp'     : float(indoor_temp)  if indoor_temp != '--' else 0.0,
         'indoor_humidity' : float(indoor_hum)   if indoor_hum  != '--' else 0.0,
-        'tvoc'            : int(float(tvoc_val)) if tvoc_val   != '--' else 0,
-        'eco2'            : int(float(eco2_val)) if eco2_val   != '--' else 0,
+        # Le backend deploye attend encore ces champs; le M5 n'a pas ces capteurs.
+        'tvoc'            : 0,
+        'eco2'            : 0,
         'motion_detected' : bool(motion_on),
     })
     if code == 200: cloud_status = 'Indoor OK'; last_cloud_send = now_str(); return True
@@ -802,7 +959,7 @@ def send_all():
 # ║                     BUTTONS                          ║
 # ╚══════════════════════════════════════════════════════╝
 def handle_buttons():
-    global current_page, prev_page, room_idx, settings_sel
+    global current_page, prev_page, room_idx, settings_sel, wifi_sel_idx
     global freq_indoor_idx, freq_weather_idx, freq_fetch_idx
 
     a = btnA.wasPressed()
@@ -831,13 +988,17 @@ def handle_buttons():
                 settings_sel = 0
                 current_page = prev_page
                 show_page()
+    elif current_page == PAGE_WIFI_SEL:
+        if a:
+            current_page = prev_page
+            show_page()
+        elif c: wifi_sel_idx = (wifi_sel_idx + 1) % len(WIFI_NETWORKS); _draw_wifi_sel()
+        elif b: _wifi_sel_connect()
     else:
         if a:
-            current_page = (current_page - 1) % TOTAL_PAGES
-            show_page()
+            nav_page(-1)
         elif c:
-            current_page = (current_page + 1) % TOTAL_PAGES
-            show_page()
+            nav_page(1)
         elif b:
             if   current_page == PAGE_HOME:     room_idx = (room_idx + 1) % len(ROOMS); redraw()
             elif current_page == PAGE_INDOOR:   room_idx = (room_idx + 1) % len(ROOMS); redraw()
@@ -848,11 +1009,17 @@ def handle_buttons():
 # ╔══════════════════════════════════════════════════════╗
 # ║                       INIT                           ║
 # ╚══════════════════════════════════════════════════════╝
-check_wifi()
+wifi_auto_connect()
 if wifi_ok: sync_ntp()
 if time.localtime()[0] >= 2024: time_valid = True
 read_indoor()
-do_weather_fetch()
+
+# Si pas connecté au boot → ouvrir directement la page de sélection WiFi
+if not wifi_ok:
+    current_page = PAGE_WIFI_SEL
+else:
+    do_weather_fetch()
+
 show_page()
 
 now0     = time.ticks_ms()

@@ -1,92 +1,62 @@
-# 🌤️ Smart Weather Monitoring Dashboard — Geneva
+# Maison Vivante
 
-A **production-ready Streamlit dashboard** visualizing IoT sensor data from M5Stack devices, stored in Google BigQuery.
+Dashboard Streamlit du projet M5Stack. L’objectif n’est pas d’afficher des métriques sans contexte, mais de répondre à une question simple : **est-ce que la maison est confortable aujourd’hui ?**
 
-## Features
+L’interface met en scène les données BigQuery comme une vraie application web :
 
-| Section | Details |
+| Section | Rôle |
 |---|---|
-| **Header** | Live clock, auto-refresh indicator |
-| **Filters** | Room selector, time-range picker (1h / 6h / 24h) |
-| **KPI Cards** | Indoor temp, humidity, eCO₂, TVOC, outdoor temp |
-| **Alerts** | Color-coded (green/orange/red) for CO₂, TVOC, humidity |
-| **Indoor Charts** | Temperature, humidity, air-quality (eCO₂ + TVOC) |
-| **Outdoor Charts** | Temperature timeline, weather condition summary |
-| **Comparison** | Indoor vs outdoor temperature overlay |
-| **Forecast** | 3-day card display |
-| **Raw Data** | Collapsible tables for both datasets |
+| Vue d’ensemble | Température, humidité, présence et météo actuelle |
+| Diagnostic | Recommandation lisible à partir des seuils de confort |
+| Confort par pièce | Classement Salon, Chambre, Cuisine, Bureau, Balcon |
+| Historique intérieur | Courbes température/humidité et timeline de mouvement |
+| Intérieur contre extérieur | Comparaison entre maison et météo de Genève |
+| Prévisions | Vrais jours calendaires basés sur la date courante |
+| Assistant | Exemples de questions vocales possibles |
 
-## Quick Start
-
-```bash
-# 1. Clone & enter the project
-cd Cloud_Project_Apple
-
-# 2. Create a virtual environment (optional but recommended)
-python -m venv .venv
-source .venv/bin/activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Configure BigQuery credentials (choose one option below)
-# Option A — Streamlit secrets (recommended)
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-# then fill in your service account details
-
-# Option B — Application Default Credentials
-gcloud auth application-default login
-
-# 5. Run the dashboard
-streamlit run app.py
-```
-
-## BigQuery Schema
+## Données BigQuery
 
 ### `indoor_readings`
-| Column | Type | Description |
-|---|---|---|
-| `timestamp` | TIMESTAMP | Reading time |
-| `room` | STRING | Room name |
-| `indoor_temp` | FLOAT | Temperature °C |
-| `indoor_humidity` | FLOAT | Relative humidity % |
-| `tvoc` | INTEGER | TVOC ppb |
-| `eco2` | INTEGER | eCO₂ ppm |
-| `motion_detected` | BOOLEAN | PIR sensor |
+
+| Colonne | Utilisation |
+|---|---|
+| `event_time` | historique et fraîcheur des mesures |
+| `room` | filtre par pièce et classement confort |
+| `indoor_temp` | température intérieure |
+| `indoor_humidity` | humidité et alertes sous 40 % |
+| `motion_detected` | présence et activité humaine |
+| `tvoc`, `eco2` | affichés seulement si le capteur air quality envoie de vraies valeurs |
 
 ### `weather_readings`
-| Column | Type | Description |
-|---|---|---|
-| `timestamp` | TIMESTAMP | Reading time |
-| `location` | STRING | City name |
-| `outdoor_temp` | FLOAT | Temperature °C |
-| `weather_main` | STRING | Main condition |
-| `weather_desc` | STRING | Detailed description |
-| `forecast_day_1/2/3` | STRING | 3-day forecast strings |
 
-## Alert Thresholds
+| Colonne | Utilisation |
+|---|---|
+| `event_time` | historique météo |
+| `location` | ville affichée |
+| `outdoor_temp` | météo extérieure et comparaison indoor/outdoor |
+| `weather_main`, `weather_desc` | scène météo animée |
+| `forecast_day_1/2/3` | cartes prévisions |
 
-| Metric | Threshold | Severity |
-|---|---|---|
-| eCO₂ | > 1200 ppm | 🔴 Red |
-| TVOC | > 400 ppb | 🔴 Red |
-| Humidity | < 40 % | 🟠 Orange |
+## Lancement local
+
+```bash
+cd Cloud_Project_Apple
+python -m venv .venv
+source .venv/bin/activate
+pip install -r Streamlit/requirements.txt
+streamlit run Streamlit/app.py
+```
 
 ## Configuration
 
-Edit `.streamlit/secrets.toml` with your GCP details:
+Utiliser Streamlit secrets ou Google ADC pour BigQuery :
 
 ```toml
-bq_dataset = "weather_iot"
+bq_dataset = "weather_monitor"
 
 [gcp_service_account]
-project_id   = "your-project-id"
-# ... (see secrets.toml.example for full template)
+project_id = "cloud-weather-monitor-project"
+# autres champs du service account
 ```
 
-## Tech Stack
-
-- **[Streamlit](https://streamlit.io)** — Dashboard framework
-- **[Google BigQuery](https://cloud.google.com/bigquery)** — Data warehouse
-- **[Plotly](https://plotly.com)** — Interactive charts
-- **[Pandas](https://pandas.pydata.org)** — Data wrangling
+Ne jamais commit les clés Google Cloud, mots de passe WiFi ou secrets API.

@@ -1,0 +1,6 @@
+functions-framework==3.*
+google-cloud-speech==2.*
+google-cloud-texttospeech==2.*
+google-cloud-firestore==2.*
+flask==3.*
+requests==2.*
