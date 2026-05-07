@@ -712,10 +712,10 @@ def fetch_rooms() -> list[str]:
 
 
 def prepare_indoor(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df["timestamp"] = pd.to_datetime(df["event_time"] if "event_time" in df.columns else [], errors="coerce")
     if df.empty:
         return df
-    df = df.copy()
-    df["timestamp"] = pd.to_datetime(df["event_time"], errors="coerce")
     for col in ["indoor_temp", "indoor_humidity", "tvoc", "eco2"]:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -725,10 +725,10 @@ def prepare_indoor(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_weather(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df["timestamp"] = pd.to_datetime(df["event_time"] if "event_time" in df.columns else [], errors="coerce")
     if df.empty:
         return df
-    df = df.copy()
-    df["timestamp"] = pd.to_datetime(df["event_time"], errors="coerce")
     if "outdoor_temp" in df.columns:
         df["outdoor_temp"] = pd.to_numeric(df["outdoor_temp"], errors="coerce")
     return df.dropna(subset=["timestamp"]).sort_values("timestamp")

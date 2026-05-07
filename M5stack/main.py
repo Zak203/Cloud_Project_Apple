@@ -88,15 +88,20 @@ freq_fetch_idx   = 2
 # ╔══════════════════════════════════════════════════════╗
 # ║                     PALETTE                          ║
 # ╚══════════════════════════════════════════════════════╝
-C_BG     = 0x0A1628
-C_ACCENT = 0x00BCD4
-C_HI     = 0x26C6DA
-C_PRI    = 0xCFD8DC
-C_MUT    = 0x546E7A
-C_OK     = 0x00E676
-C_WARN   = 0xFFCA28
-C_ERR    = 0xFF5252
-C_SEP    = 0x1A3248
+C_BG     = 0x0A1628    # fond principal (deep navy)
+C_BAR    = 0x0F1F38    # top app bar
+C_CARD   = 0x142A47    # carte sur fond
+C_CARD2  = 0x1B3559    # carte hover / active
+C_ACCENT = 0x00BCD4    # accent (cyan, CTA, actif)
+C_ACCENT2= 0x0097A7    # accent foncé (bg pill actif)
+C_HI     = 0xFFFFFF    # texte bright (gros chiffres)
+C_PRI    = 0xE3F2F7    # texte primaire
+C_MUT    = 0x6E8AA0    # texte secondaire
+C_DIM    = 0x3E5876    # texte très faible / lignes
+C_OK     = 0x4CE0A1    # vert succès
+C_WARN   = 0xFFCA28    # ambre warning
+C_ERR    = 0xFF5C7A    # rouge erreur
+C_SEP    = 0x1F3553    # séparateur
 
 # ╔══════════════════════════════════════════════════════╗
 # ║                      STATE                           ║
@@ -129,7 +134,7 @@ weather_main = '--'
 weather_desc = '--'
 forecast_1 = forecast_2 = forecast_3 = '--'
 
-indoor_temp = indoor_hum = '--'
+indoor_temp = indoor_hum = tvoc_val = eco2_val = '--'
 motion_on = False
 
 t_clock = t_iread = t_wifi = t_wfetch = t_isend = t_wsend = t_ntp = 0
@@ -141,117 +146,146 @@ _spin_i = 0
 # ╔══════════════════════════════════════════════════════╗
 # ║                    SCREEN SETUP                      ║
 # ╚══════════════════════════════════════════════════════╝
+# Layout :
+#   0-28    Top app bar
+#   28-58   Stepper (breadcrumb visuel)
+#   58-200  Contenu page
+#   200-240 Bottom action bar (boutons)
 screen = M5Screen()
 screen.clean_screen()
 screen.set_screen_bg_color(C_BG)
-boot_msg = M5Label('Demarrage...', x=8, y=108, color=C_MUT, font=FONT_MONT_14)
 
-# ── HEADER (permanent) ───────────────────────────────
-h_room = M5Label('Salon',    x=8,   y=4,  color=C_ACCENT, font=FONT_MONT_14)
-h_time = M5Label('--:--:--', x=100, y=4,  color=C_PRI,    font=FONT_MONT_14)
-h_dot  = M5Label('●',        x=301, y=4,  color=C_MUT,    font=FONT_MONT_14)
+# Helper sûr (fait rien si la méthode n'existe pas dans cette version d'UIFlow)
+def _set_lbg(lbl, color):
+    try: lbl.set_bg_color(color)
+    except: pass
+
+boot_msg = M5Label('Initialisation...', x=70, y=108, color=C_MUT, font=FONT_MONT_14)
+
+# ── HEADER (top app bar) ─────────────────────────────
+h_app  = M5Label('WEATHER',  x=8,   y=4,  color=C_ACCENT, font=FONT_MONT_14)
+h_room = M5Label('Salon',    x=92,  y=4,  color=C_PRI,    font=FONT_MONT_14)
+h_time = M5Label('--:--',    x=222, y=4,  color=C_PRI,    font=FONT_MONT_14)
+h_dot  = M5Label('o',        x=300, y=4,  color=C_ERR,    font=FONT_MONT_14)
 h_sep  = M5Label('________________________________', x=0, y=22, color=C_SEP, font=FONT_MONT_10)
 
-# ── FOOTER (permanent) ───────────────────────────────
-f_sep  = M5Label('________________________________', x=0,   y=202, color=C_SEP,    font=FONT_MONT_10)
-btn_a  = M5Label('',  x=8,   y=212, color=C_MUT,    font=FONT_MONT_10)
-btn_b  = M5Label('',  x=122, y=212, color=C_ACCENT, font=FONT_MONT_10)
-btn_c  = M5Label('',  x=255, y=212, color=C_MUT,    font=FONT_MONT_10)
-f_dots = M5Label('',  x=115, y=228, color=C_MUT,    font=FONT_MONT_10)
+# ── STEPPER (1 label par étape, libellés combinés "N TITRE") ─
+STEP_TITLES = ['HOME', 'AIR', 'METEO', 'CLOUD', 'VOIX', 'OPT.']
+step_lbls = []
+_x = 4
+for _i in range(6):
+    _w = M5Label(str(_i+1) + ' ' + STEP_TITLES[_i], x=_x, y=32, color=C_MUT, font=FONT_MONT_10)
+    step_lbls.append(_w)
+    _x += 52
+
+# ── FOOTER (bottom action bar) ───────────────────────
+f_sep  = M5Label('________________________________', x=0, y=202, color=C_SEP, font=FONT_MONT_10)
+btn_a  = M5Label('', x=8,   y=216, color=C_MUT,    font=FONT_MONT_14)
+btn_b  = M5Label('', x=120, y=216, color=C_ACCENT, font=FONT_MONT_14)
+btn_c  = M5Label('', x=240, y=216, color=C_MUT,    font=FONT_MONT_14)
 
 # ── PAGE 0 — HOME ────────────────────────────────────
-h0_pg   = M5Label('HOME', x=8, y=32,  color=C_MUT, font=FONT_MONT_10)
-h0_temp = M5Label('--',   x=8, y=50,  color=C_HI,  font=FONT_MONT_14)
-h0_unit = M5Label('C',    x=145,y=50, color=C_MUT, font=FONT_MONT_14)
-h0_main = M5Label('--',   x=8, y=82,  color=C_PRI, font=FONT_MONT_14)
-h0_desc = M5Label('--',   x=8, y=108, color=C_MUT, font=FONT_MONT_10)
-h0_sep2 = M5Label('- - - - - - - - - - - - - - -', x=8, y=130, color=C_SEP, font=FONT_MONT_10)
-h0_date = M5Label('',     x=8, y=146, color=C_MUT, font=FONT_MONT_14)
-h0_api  = M5Label('',     x=8, y=182, color=C_MUT, font=FONT_MONT_10)
+h0_label = M5Label('Exterieur',           x=8,   y=58,  color=C_MUT,    font=FONT_MONT_10)
+h0_temp  = M5Label('--',                  x=8,   y=78,  color=C_HI,     font=FONT_MONT_14)
+h0_unit  = M5Label('C',                   x=80,  y=78,  color=C_ACCENT, font=FONT_MONT_14)
+h0_main  = M5Label('--',                  x=8,   y=110, color=C_PRI,    font=FONT_MONT_14)
+h0_desc  = M5Label('--',                  x=8,   y=140, color=C_MUT,    font=FONT_MONT_10)
+h0_date  = M5Label('--',                  x=8,   y=170, color=C_MUT,    font=FONT_MONT_14)
+h0_api   = M5Label('',                    x=8,   y=190, color=C_DIM,    font=FONT_MONT_10)
 
-# ── PAGE 1 — INDOOR ──────────────────────────────────
-i_pg     = M5Label('INDOOR', x=8, y=32,  color=C_MUT, font=FONT_MONT_10)
-i_temp   = M5Label('',       x=8, y=60,  color=C_PRI, font=FONT_MONT_14)
-i_hum    = M5Label('',       x=8, y=100, color=C_PRI, font=FONT_MONT_14)
-i_motion = M5Label('',       x=8, y=150, color=C_MUT, font=FONT_MONT_14)
+# ── PAGE 1 — INDOOR (1 ligne par mesure) ─────────────
+i_temp   = M5Label('Temperature  : --',  x=8,  y=58,  color=C_PRI, font=FONT_MONT_14)
+i_hum    = M5Label('Humidite     : --',  x=8,  y=82,  color=C_PRI, font=FONT_MONT_14)
+i_tvoc   = M5Label('TVOC         : --',  x=8,  y=110, color=C_PRI, font=FONT_MONT_14)
+i_eco2   = M5Label('eCO2         : --',  x=8,  y=134, color=C_PRI, font=FONT_MONT_14)
+i_motion = M5Label('Mouvement    : --',  x=8,  y=170, color=C_MUT, font=FONT_MONT_14)
 
 # ── PAGE 2 — FORECAST ────────────────────────────────
-fc_pg  = M5Label('FORECAST', x=8, y=32,  color=C_MUT, font=FONT_MONT_10)
-fc_f1  = M5Label('',         x=8, y=55,  color=C_PRI, font=FONT_MONT_14)
-fc_f2  = M5Label('',         x=8, y=97,  color=C_PRI, font=FONT_MONT_14)
-fc_f3  = M5Label('',         x=8, y=139, color=C_PRI, font=FONT_MONT_14)
-fc_api = M5Label('',         x=8, y=184, color=C_MUT, font=FONT_MONT_10)
+fc_d1 = M5Label('Demain',         x=8,   y=58,  color=C_ACCENT, font=FONT_MONT_10)
+fc_v1 = M5Label('--',             x=8,   y=72,  color=C_PRI,    font=FONT_MONT_14)
+fc_d2 = M5Label('Apres-demain',   x=8,   y=104, color=C_ACCENT, font=FONT_MONT_10)
+fc_v2 = M5Label('--',             x=8,   y=118, color=C_PRI,    font=FONT_MONT_14)
+fc_d3 = M5Label('J+3',            x=8,   y=150, color=C_ACCENT, font=FONT_MONT_10)
+fc_v3 = M5Label('--',             x=8,   y=164, color=C_PRI,    font=FONT_MONT_14)
+fc_api= M5Label('',               x=8,   y=190, color=C_DIM,    font=FONT_MONT_10)
 
 # ── PAGE 3 — CLOUD ───────────────────────────────────
-cl_pg   = M5Label('CLOUD', x=8, y=32,  color=C_MUT, font=FONT_MONT_10)
-cl_wifi = M5Label('',      x=8, y=54,  color=C_PRI, font=FONT_MONT_14)
-cl_stat = M5Label('',      x=8, y=88,  color=C_OK,  font=FONT_MONT_14)
-cl_last = M5Label('',      x=8, y=122, color=C_MUT, font=FONT_MONT_14)
-cl_ni   = M5Label('',      x=8, y=155, color=C_MUT, font=FONT_MONT_10)
-cl_nw   = M5Label('',      x=8, y=175, color=C_MUT, font=FONT_MONT_10)
+cl_wifi = M5Label('WiFi  : --',         x=8, y=58,  color=C_PRI, font=FONT_MONT_14)
+cl_stat = M5Label('Cloud : --',         x=8, y=82,  color=C_PRI, font=FONT_MONT_14)
+cl_last = M5Label('Envoi : --',         x=8, y=106, color=C_MUT, font=FONT_MONT_14)
+cl_ni   = M5Label('Next indoor  : --',  x=8, y=140, color=C_MUT, font=FONT_MONT_10)
+cl_nw   = M5Label('Next weather : --',  x=8, y=160, color=C_MUT, font=FONT_MONT_10)
+cl_hint = M5Label('B = envoi manuel maintenant', x=8, y=190, color=C_DIM, font=FONT_MONT_10)
 
 # ── PAGE 4 — SETTINGS ────────────────────────────────
-st_pg   = M5Label('SETTINGS', x=8,   y=32,  color=C_MUT,    font=FONT_MONT_10)
-st_c0   = M5Label('',         x=4,   y=52,  color=C_ACCENT, font=FONT_MONT_14)
-st_l0   = M5Label('Indoor Send ',  x=20, y=52,  color=C_PRI, font=FONT_MONT_14)
-st_v0   = M5Label('',         x=230, y=52,  color=C_HI,     font=FONT_MONT_14)
-st_sep0 = M5Label('- - - - - - - - - - - - - - -', x=8, y=76, color=C_SEP, font=FONT_MONT_10)
-st_c1   = M5Label('',         x=4,   y=88,  color=C_ACCENT, font=FONT_MONT_14)
-st_l1   = M5Label('Weather Send',  x=20, y=88,  color=C_PRI, font=FONT_MONT_14)
-st_v1   = M5Label('',         x=230, y=88,  color=C_HI,     font=FONT_MONT_14)
-st_sep1 = M5Label('- - - - - - - - - - - - - - -', x=8, y=112, color=C_SEP, font=FONT_MONT_10)
-st_c2   = M5Label('',         x=4,   y=124, color=C_ACCENT, font=FONT_MONT_14)
-st_l2   = M5Label('Weather Fetch', x=20, y=124, color=C_PRI, font=FONT_MONT_14)
-st_v2   = M5Label('',         x=230, y=124, color=C_HI,     font=FONT_MONT_14)
-st_sep2 = M5Label('- - - - - - - - - - - - - - -', x=8, y=148, color=C_SEP, font=FONT_MONT_10)
-st_hint = M5Label('',         x=8,   y=160, color=C_MUT,    font=FONT_MONT_10)
+st_l0   = M5Label('1. Indoor send  ',  x=8,  y=60,  color=C_MUT, font=FONT_MONT_14)
+st_v0   = M5Label('--',                x=210,y=60,  color=C_ACCENT, font=FONT_MONT_14)
+st_l1   = M5Label('2. Weather send ',  x=8,  y=92,  color=C_MUT, font=FONT_MONT_14)
+st_v1   = M5Label('--',                x=210,y=92,  color=C_ACCENT, font=FONT_MONT_14)
+st_l2   = M5Label('3. Weather fetch',  x=8,  y=124, color=C_MUT, font=FONT_MONT_14)
+st_v2   = M5Label('--',                x=210,y=124, color=C_ACCENT, font=FONT_MONT_14)
+st_hint = M5Label('A : -   B : suivant   C : +',   x=50, y=170, color=C_MUT, font=FONT_MONT_10)
 
 # ── PAGE 5 — VOICE ───────────────────────────────────
-vc_pg      = M5Label('VOICE ASSISTANT', x=8,  y=32,  color=C_MUT,    font=FONT_MONT_10)
-vc_status  = M5Label('Pret',            x=8,  y=52,  color=C_PRI,    font=FONT_MONT_14)
-vc_step    = M5Label('',                x=8,  y=76,  color=C_MUT,    font=FONT_MONT_10)
-vc_spin    = M5Label('',                x=295,y=76,  color=C_ACCENT, font=FONT_MONT_10)
-vc_q_tag   = M5Label('',               x=8,  y=105, color=C_MUT,    font=FONT_MONT_10)
-vc_q1      = M5Label('',               x=8,  y=120, color=C_PRI,    font=FONT_MONT_10)
-vc_q2      = M5Label('',               x=8,  y=136, color=C_PRI,    font=FONT_MONT_10)
-vc_r_tag   = M5Label('',               x=8,  y=155, color=C_MUT,    font=FONT_MONT_10)
-vc_r1      = M5Label('',               x=8,  y=170, color=C_OK,     font=FONT_MONT_10)
-vc_r2      = M5Label('',               x=8,  y=186, color=C_OK,     font=FONT_MONT_10)
+vc_status = M5Label('Pret a ecouter',          x=8,  y=58,  color=C_ACCENT, font=FONT_MONT_14)
+vc_step   = M5Label('Appuie sur B pour parler',x=8,  y=82,  color=C_MUT,    font=FONT_MONT_10)
+vc_spin   = M5Label('',                         x=295,y=82,  color=C_ACCENT, font=FONT_MONT_14)
+vc_q_tag  = M5Label('',  x=8, y=104, color=C_DIM, font=FONT_MONT_10)
+vc_q1     = M5Label('',  x=8, y=120, color=C_PRI, font=FONT_MONT_10)
+vc_q2     = M5Label('',  x=8, y=134, color=C_PRI, font=FONT_MONT_10)
+vc_r_tag  = M5Label('',  x=8, y=154, color=C_DIM, font=FONT_MONT_10)
+vc_r1     = M5Label('',  x=8, y=170, color=C_OK,  font=FONT_MONT_10)
+vc_r2     = M5Label('',  x=8, y=184, color=C_OK,  font=FONT_MONT_10)
 
 # ── PAGE 6 — WIFI SELECTOR ───────────────────────────
-wf_pg     = M5Label('WIFI',  x=8,  y=32,  color=C_MUT,    font=FONT_MONT_10)
-wf_title  = M5Label('Choisir un reseau', x=8, y=52, color=C_ACCENT, font=FONT_MONT_14)
-wf_c0     = M5Label('',      x=4,  y=90,  color=C_ACCENT, font=FONT_MONT_14)
-wf_n0     = M5Label(WIFI_NETWORKS[0][0][:32], x=20, y=90,  color=C_PRI, font=FONT_MONT_14)
-wf_c1     = M5Label('',      x=4,  y=118, color=C_ACCENT, font=FONT_MONT_14)
-wf_n1     = M5Label(WIFI_NETWORKS[1][0][:32], x=20, y=118, color=C_PRI, font=FONT_MONT_14)
-wf_c2     = M5Label('',      x=4,  y=146, color=C_ACCENT, font=FONT_MONT_14)
-wf_n2     = M5Label(WIFI_NETWORKS[2][0][:32], x=20, y=146, color=C_PRI, font=FONT_MONT_14)
-wf_status = M5Label('',      x=8,  y=184, color=C_MUT,    font=FONT_MONT_10)
+wf_title  = M5Label('Choix du reseau WiFi',           x=8, y=58, color=C_ACCENT, font=FONT_MONT_14)
+wf_sub    = M5Label('A : haut   B : connecter   C : bas', x=8, y=80, color=C_MUT, font=FONT_MONT_10)
+wf_n0   = M5Label('1. ' + WIFI_NETWORKS[0][0][:28], x=8, y=104, color=C_PRI, font=FONT_MONT_14)
+wf_n1   = M5Label('2. ' + WIFI_NETWORKS[1][0][:28], x=8, y=132, color=C_PRI, font=FONT_MONT_14)
+wf_n2   = M5Label('3. ' + WIFI_NETWORKS[2][0][:28], x=8, y=160, color=C_PRI, font=FONT_MONT_14)
+wf_status = M5Label('', x=8, y=190, color=C_MUT, font=FONT_MONT_10)
 
 # ── GROUPES PAR PAGE ─────────────────────────────────
 PAGES = [
-    [h0_pg, h0_temp, h0_unit, h0_main, h0_desc, h0_sep2, h0_date, h0_api],
-    [i_pg, i_temp, i_hum, i_motion],
-    [fc_pg, fc_f1, fc_f2, fc_f3, fc_api],
-    [cl_pg, cl_wifi, cl_stat, cl_last, cl_ni, cl_nw],
-    [st_pg, st_c0, st_l0, st_v0, st_sep0,
-             st_c1, st_l1, st_v1, st_sep1,
-             st_c2, st_l2, st_v2, st_sep2, st_hint],
-    [vc_pg, vc_status, vc_step, vc_spin,
-             vc_q_tag, vc_q1, vc_q2,
-             vc_r_tag, vc_r1, vc_r2],
-    [wf_pg, wf_title, wf_c0, wf_n0, wf_c1, wf_n1, wf_c2, wf_n2, wf_status],
+    # 0 HOME
+    [h0_label, h0_temp, h0_unit, h0_icon, h0_main, h0_desc, h0_date],
+    # 1 INDOOR
+    [i_l1, i_v1, i_u1, i_l2, i_v2, i_u2,
+     i_l3, i_v3, i_u3, i_l4, i_v4, i_u4,
+     i_motion],
+    # 2 FORECAST
+    [fc_d1, fc_t1, fc_w1,
+     fc_d2, fc_t2, fc_w2,
+     fc_d3, fc_t3, fc_w3],
+    # 3 CLOUD
+    [cl_dot, cl_st_l, cl_stat, cl_last,
+     cl_t1, cl_ni, cl_t2, cl_nw],
+    # 4 SETTINGS
+    [st_r0n, st_l0, st_v0,
+     st_r1n, st_l1, st_v1,
+     st_r2n, st_l2, st_v2,
+     st_hint],
+    # 5 VOICE
+    [vc_mic, vc_status, vc_step, vc_spin,
+     vc_q_tag, vc_q1, vc_q2,
+     vc_r_tag, vc_r1, vc_r2],
+    # 6 WIFI SELECTOR
+    [wf_title, wf_sub,
+     wf_n0, wf_c0,
+     wf_n1, wf_c1,
+     wf_n2, wf_c2,
+     wf_status],
 ]
 
+# Boutons : icônes claires + labels courts pour ne pas saturer
 BTN_MAP = {
-    PAGE_HOME:     ('◄ prev', 'ROOM ▶', 'next ►'),
-    PAGE_INDOOR:   ('◄ prev', 'ROOM ▶', 'next ►'),
-    PAGE_FORECAST: ('◄ prev', 'REFRESH', 'next ►'),
-    PAGE_CLOUD:    ('◄ prev', 'SEND',   'next ►'),
-    PAGE_SETTINGS: ('▼ val',  'suivant', '▲ val'),
-    PAGE_VOICE:    ('◄ prev', 'PARLER', 'next ►'),
-    PAGE_WIFI_SEL: ('retour', 'CONNECT', 'reseau'),
+    PAGE_HOME:     ('< retour',   'ROOM',     'suite >'),
+    PAGE_INDOOR:   ('< retour',   'ROOM',     'suite >'),
+    PAGE_FORECAST: ('< retour',   'MAJ',      'suite >'),
+    PAGE_CLOUD:    ('< retour',   'ENVOYER',  'suite >'),
+    PAGE_SETTINGS: ('-',          'LIGNE',    '+'),
+    PAGE_VOICE:    ('< retour',   'PARLER',   'suite >'),
+    PAGE_WIFI_SEL: ('haut',       'CONNECT',  'bas'),
 }
 
 for _pg in PAGES:
@@ -261,11 +295,45 @@ for _pg in PAGES:
 # ╔══════════════════════════════════════════════════════╗
 # ║                     SENSORS                          ║
 # ╚══════════════════════════════════════════════════════╝
-env3 = None; pir = None
+env3 = None; pir = None; gas = None
 try:    env3 = unit.get(unit.ENV3, unit.PORTA)
 except: pass
 try:    pir  = unit.get(unit.PIR,  unit.PORTB)
 except: pass
+
+# ── TVOC / eCO2 sur PORT C ───────────────────────────
+# Le capteur SGP30/TVOC nécessite un "reboot" du bus avant init :
+# 1) toggle des pins SCL pour débloquer un éventuel esclave bloqué
+# 2) délai de warm-up (le SGP30 reste à 400ppm/0ppb pendant ~15s)
+def _init_gas_portc():
+    try:
+        from machine import Pin
+        # Port C — pins typiques sur M5Core/Core2 : 16 (RX/SDA) + 17 (TX/SCL)
+        scl = Pin(17, Pin.OUT)
+        for _ in range(12):
+            scl.value(0); time.sleep_us(5)
+            scl.value(1); time.sleep_us(5)
+        time.sleep_ms(200)
+    except: pass
+
+    # Plusieurs essais : on tente PORTC en priorité, puis PORTA en fallback
+    attempts = [
+        (unit.TVOC,  unit.PORTC),
+        (unit.SGP30, unit.PORTC),
+        (unit.TVOC,  unit.PORTA),
+        (unit.SGP30, unit.PORTA),
+    ]
+    for utype, uport in attempts:
+        for _ in range(3):
+            try:
+                g = unit.get(utype, uport)
+                if g is not None:
+                    return g
+            except: pass
+            time.sleep_ms(300)
+    return None
+
+gas = _init_gas_portc()
 
 mic = MicRecord()
 
@@ -654,69 +722,206 @@ def voice_flow():
 # ╔══════════════════════════════════════════════════════╗
 # ║                     DISPLAY                          ║
 # ╚══════════════════════════════════════════════════════╝
+
+# Mapping des pages "navigables" (dans le stepper)
+STEPPER_PAGES = [PAGE_HOME, PAGE_INDOOR, PAGE_FORECAST, PAGE_CLOUD, PAGE_VOICE, PAGE_SETTINGS]
+
+def _safe_rect(x, y, w, h, fill, border=None):
+    """Wrapper sûr autour de lcd.rect (signatures variables)."""
+    try:
+        from m5stack import lcd
+        if border is None:
+            border = fill
+        try:    lcd.rect(x, y, w, h, border, fill)
+        except: lcd.rect(x, y, w, h, border)
+    except: pass
+
 def _set_btn_labels(p):
-    a, b, c = BTN_MAP.get(p, ('◄', '', '►'))
+    a, b, c = BTN_MAP.get(p, ('<', '', '>'))
     btn_a.set_text(a)
     btn_b.set_text(b)
     btn_c.set_text(c)
 
-def _draw_dots():
-    dots = ''
-    for p in NAV_PAGES:
-        dots += ('●' if p == current_page else '○')
-    f_dots.set_text(dots)
+def _paint_chrome():
+    """Dessine tous les fonds (top bar, stepper pills, cards de la page,
+    bottom bar) via lcd.rect. Appelé une fois par changement de page."""
+    p = current_page
+    is_wifi = (p == PAGE_WIFI_SEL)
+
+    # Wipe contenu (entre stepper et bottom bar)
+    _safe_rect(0, 58, 320, 149, C_BG)
+
+    # Top app bar
+    _safe_rect(0, 0,  320, 28, C_BAR)
+    _safe_rect(0, 28, 320, 1,  C_SEP)
+
+    # Stepper pills
+    if is_wifi:
+        _safe_rect(0, 28, 320, 30, C_BG)   # cache la zone stepper
+    else:
+        _safe_rect(0, 28, 320, 30, C_BG)
+        for i in range(6):
+            active = (STEPPER_PAGES[i] == p)
+            x = STEP_X[i]
+            _safe_rect(x, 31, 50, 24, C_ACCENT2 if active else C_CARD)
+
+    # Cards spécifiques par page
+    if p == PAGE_HOME:
+        _safe_rect(8, 64, 304, 134, C_CARD)
+    elif p == PAGE_INDOOR:
+        _safe_rect(8,   64, 144, 56, C_CARD)
+        _safe_rect(160, 64, 152, 56, C_CARD)
+        _safe_rect(8,  128, 144, 56, C_CARD)
+        _safe_rect(160,128, 152, 56, C_CARD)
+    elif p == PAGE_FORECAST:
+        _safe_rect(8, 64,  304, 42, C_CARD)
+        _safe_rect(8, 110, 304, 42, C_CARD)
+        _safe_rect(8, 156, 304, 42, C_CARD)
+    elif p == PAGE_CLOUD:
+        _safe_rect(8, 64,  304, 60, C_CARD)
+        _safe_rect(8, 130, 304, 68, C_CARD)
+    elif p == PAGE_SETTINGS:
+        for i in range(3):
+            y_card = 64 + i * 44
+            active = (settings_sel == i)
+            _safe_rect(8, y_card, 304, 38, C_ACCENT2 if active else C_CARD)
+    elif p == PAGE_VOICE:
+        _safe_rect(8, 64, 304, 50, C_CARD)
+    elif p == PAGE_WIFI_SEL:
+        for i in range(len(WIFI_NETWORKS)):
+            y_card = 104 + i * 32
+            active = (wifi_sel_idx == i)
+            _safe_rect(8, y_card, 304, 28, C_ACCENT2 if active else C_CARD)
+
+    # Bottom bar
+    _safe_rect(0, 206, 320, 1,  C_SEP)
+    _safe_rect(0, 207, 320, 33, C_BAR)
+
+def _draw_stepper():
+    """Met à jour textes + couleurs des numéros et labels du stepper."""
+    is_wifi = (current_page == PAGE_WIFI_SEL)
+    for i in range(6):
+        active = (STEPPER_PAGES[i] == current_page) and not is_wifi
+        if is_wifi:
+            step_nums[i].set_hidden(True)
+            step_labs[i].set_hidden(True)
+        else:
+            step_nums[i].set_hidden(False)
+            step_labs[i].set_hidden(False)
+            step_nums[i].set_text_color(C_HI if active else C_MUT)
+            step_labs[i].set_text_color(C_HI if active else C_MUT)
+            # bg du label/num matche la pill
+            _set_lbg(step_nums[i], C_ACCENT2 if active else C_CARD)
+            _set_lbg(step_labs[i], C_ACCENT2 if active else C_CARD)
 
 def show_page():
     boot_msg.set_hidden(True)
+    # 1) cache tous les widgets
     for pg in PAGES:
         for w in pg:
             w.set_hidden(True)
+    # 2) peint les fonds (chrome) via lcd.rect
+    _paint_chrome()
+    # 3) montre les widgets de la page courante
     for w in PAGES[current_page]:
         w.set_hidden(False)
-    _draw_dots()
+    _draw_stepper()
     _set_btn_labels(current_page)
     _draw_header()
     _draw_page()
 
 def _draw_header():
-    h_room.set_text(room())
+    """Top app bar : nom appli, room actuel, heure, indicateur wifi."""
+    ab_room.set_text('· ' + room())
     t = time.localtime()
-    h_time.set_text('{:02d}:{:02d}:{:02d}'.format(t[3], t[4], t[5]))
-    h_dot.set_text_color(C_OK if wifi_ok else C_ERR)
+    ab_time.set_text('{:02d}:{:02d}'.format(t[3], t[4]))
+    ab_wdot.set_text_color(C_OK if wifi_ok else C_ERR)
+
+# ── Helpers pour icônes / sémantique ─────────────────
+def _weather_icon(main_str):
+    """Retourne (icône Unicode, couleur) selon le type de météo."""
+    s = str(main_str).lower()
+    if 'clear'   in s or 'soleil' in s: return ('☼', C_WARN)
+    if 'cloud'   in s or 'nuag'   in s: return ('☁', C_PRI)
+    if 'rain'    in s or 'pluie'  in s: return ('☂', C_ACCENT)
+    if 'snow'    in s or 'neige'  in s: return ('❄', C_HI)
+    if 'thunder' in s or 'orage'  in s: return ('⚡', C_WARN)
+    if 'mist'    in s or 'brume'  in s or 'fog' in s: return ('≈', C_MUT)
+    return ('•', C_MUT)
+
+def _tvoc_color(v):
+    try:
+        n = int(float(v))
+        if n < 220:  return C_OK
+        if n < 660:  return C_WARN
+        return C_ERR
+    except: return C_MUT
+
+def _eco2_color(v):
+    try:
+        n = int(float(v))
+        if n < 800:  return C_OK
+        if n < 1500: return C_WARN
+        return C_ERR
+    except: return C_MUT
 
 def _draw_page():
     p = current_page
 
     if p == PAGE_HOME:
+        h0_label.set_text(room() + ' · exterieur')
         h0_temp.set_text(str(outdoor_temp))
+        ico, col = _weather_icon(weather_main)
+        h0_icon.set_text(ico); h0_icon.set_text_color(col)
         h0_main.set_text(str(weather_main))
-        h0_desc.set_text(trunc(str(weather_desc), 38))
+        h0_desc.set_text(trunc(str(weather_desc), 28))
         h0_date.set_text(date_str())
-        h0_api.set_text('MAJ : ' + last_api_time)
 
     elif p == PAGE_INDOOR:
-        i_temp.set_text('Temp      ' + str(indoor_temp) + ' C')
-        i_hum.set_text('Humidite  ' + str(indoor_hum) + ' %')
-        i_motion.set_text('Mouvement : ' + ('Detecte !' if motion_on else 'Aucun'))
-        i_motion.set_text_color(C_WARN if motion_on else C_MUT)
+        i_v1.set_text(str(indoor_temp))
+        i_v2.set_text(str(indoor_hum))
+        i_v3.set_text(str(tvoc_val))
+        i_v4.set_text(str(eco2_val))
+        # Couleurs sémantiques sur TVOC/eCO2
+        i_v3.set_text_color(_tvoc_color(tvoc_val))
+        i_v4.set_text_color(_eco2_color(eco2_val))
+        if motion_on:
+            i_motion.set_text('● Mouvement detecte dans ' + room())
+            i_motion.set_text_color(C_WARN)
+        else:
+            i_motion.set_text('· Aucun mouvement')
+            i_motion.set_text_color(C_MUT)
 
     elif p == PAGE_FORECAST:
-        fc_f1.set_text('J+1   ' + str(forecast_1))
-        fc_f2.set_text('J+2   ' + str(forecast_2))
-        fc_f3.set_text('J+3   ' + str(forecast_3))
-        fc_api.set_text('MAJ : ' + last_api_time)
+        # forecast strings format : "12C  Cloudy"
+        def parse(s):
+            try:
+                t, w = str(s).split('  ', 1)
+                return t.replace('C','°'), w
+            except: return ('--°', '--')
+        t1, w1 = parse(forecast_1)
+        t2, w2 = parse(forecast_2)
+        t3, w3 = parse(forecast_3)
+        fc_t1.set_text(t1); fc_w1.set_text(w1)
+        fc_t2.set_text(t2); fc_w2.set_text(w2)
+        fc_t3.set_text(t3); fc_w3.set_text(w3)
 
     elif p == PAGE_CLOUD:
-        cl_wifi.set_text('WiFi     ' + ('Connecte' if wifi_ok else 'Hors ligne'))
-        cl_wifi.set_text_color(C_OK if wifi_ok else C_ERR)
-        cl_stat.set_text('Cloud    ' + cloud_status)
+        # Status dot couleur selon état
+        if 'OK' in cloud_status:
+            cl_dot.set_text_color(C_OK)
+        elif any(x in cloud_status for x in ('ERR','EXC','No')):
+            cl_dot.set_text_color(C_ERR)
+        else:
+            cl_dot.set_text_color(C_WARN)
+        cl_stat.set_text(cloud_status)
         cl_stat.set_text_color(cloud_c(cloud_status))
-        cl_last.set_text('Envoi    ' + last_cloud_send)
+        cl_last.set_text('Dernier envoi : ' + last_cloud_send)
         now_ms = time.ticks_ms()
         ri = ms_to_str(FREQ_OPTS[freq_indoor_idx][1]  - time.ticks_diff(now_ms, t_isend))
         rw = ms_to_str(FREQ_OPTS[freq_weather_idx][1] - time.ticks_diff(now_ms, t_wsend))
-        cl_ni.set_text('Next indoor   ' + ri)
-        cl_nw.set_text('Next weather  ' + rw)
+        cl_ni.set_text(ri)
+        cl_nw.set_text(rw)
 
     elif p == PAGE_SETTINGS:
         _draw_settings()
@@ -728,11 +933,15 @@ def _draw_page():
         _draw_wifi_sel()
 
 def _draw_wifi_sel():
-    cursors = [wf_c0, wf_c1, wf_c2]
-    labels  = [wf_n0, wf_n1, wf_n2]
+    labels = [wf_n0, wf_n1, wf_n2]
+    cursors= [wf_c0, wf_c1, wf_c2]
     for i in range(len(WIFI_NETWORKS)):
-        cursors[i].set_text('►' if wifi_sel_idx == i else ' ')
-        labels[i].set_text_color(C_PRI if wifi_sel_idx == i else C_MUT)
+        active = (wifi_sel_idx == i)
+        bg = C_ACCENT2 if active else C_CARD
+        labels[i].set_text_color(C_HI if active else C_PRI)
+        cursors[i].set_text('>' if active else '')
+        _set_lbg(labels[i], bg)
+        _set_lbg(cursors[i], bg)
 
 def _wifi_sel_connect():
     global wifi_ok, current_page
@@ -752,16 +961,26 @@ def _wifi_sel_connect():
         wf_status.set_text_color(C_ERR)
 
 def _draw_settings():
-    st_c0.set_text('►' if settings_sel == 0 else ' ')
-    st_c1.set_text('►' if settings_sel == 1 else ' ')
-    st_c2.set_text('►' if settings_sel == 2 else ' ')
-    st_l0.set_text_color(C_PRI if settings_sel == 0 else C_MUT)
-    st_l1.set_text_color(C_PRI if settings_sel == 1 else C_MUT)
-    st_l2.set_text_color(C_PRI if settings_sel == 2 else C_MUT)
+    nums = [st_r0n, st_r1n, st_r2n]
+    labs = [st_l0,  st_l1,  st_l2]
+    vals = [st_v0,  st_v1,  st_v2]
+    for i in range(3):
+        active = (settings_sel == i)
+        bg = C_ACCENT2 if active else C_CARD
+        nums[i].set_text_color(C_HI if active else C_MUT)
+        labs[i].set_text_color(C_HI if active else C_PRI)
+        vals[i].set_text_color(C_HI if active else C_ACCENT)
+        _set_lbg(nums[i], bg)
+        _set_lbg(labs[i], bg)
+        _set_lbg(vals[i], bg)
     st_v0.set_text(FREQ_OPTS[freq_indoor_idx][0])
     st_v1.set_text(FREQ_OPTS[freq_weather_idx][0])
     st_v2.set_text(FREQ_OPTS[freq_fetch_idx][0])
-    st_hint.set_text('B : suivant  →  RETOUR' if settings_sel == 2 else 'B : ligne suivante')
+    if settings_sel == 2:
+        st_hint.set_text('B : suivant -> retour aux pages')
+    else:
+        st_hint.set_text('A : -    B : ligne suivante    C : +')
+    _set_lbg(st_hint, C_BG)
 
 def redraw():
     _draw_header()
@@ -906,12 +1125,21 @@ def _https_post(host, path, payload):
             except: pass
 
 def read_indoor():
-    global indoor_temp, indoor_hum, motion_on
+    global indoor_temp, indoor_hum, tvoc_val, eco2_val, motion_on
     if env3:
         try:    indoor_temp = str(round(env3.temperature, 1))
         except: indoor_temp = '--'
         try:    indoor_hum  = str(round(env3.humidity, 1))
         except: indoor_hum  = '--'
+    if gas:
+        # API varie : .tvoc / .eco2 (TVOC unit) ou .TVOC / .eCO2 (SGP30)
+        try:
+            tvoc_val = str(gas.tvoc); eco2_val = str(gas.eco2)
+        except:
+            try:
+                tvoc_val = str(gas.TVOC); eco2_val = str(gas.eCO2)
+            except:
+                tvoc_val = '--'; eco2_val = '--'
     if pir:
         try:    motion_on = bool(pir.state)
         except: motion_on = False
@@ -923,9 +1151,8 @@ def send_indoor():
         'room'            : room(),
         'indoor_temp'     : float(indoor_temp)  if indoor_temp != '--' else 0.0,
         'indoor_humidity' : float(indoor_hum)   if indoor_hum  != '--' else 0.0,
-        # Le backend deploye attend encore ces champs; le M5 n'a pas ces capteurs.
-        'tvoc'            : 0,
-        'eco2'            : 0,
+        'tvoc'            : int(float(tvoc_val)) if tvoc_val != '--' else 0,
+        'eco2'            : int(float(eco2_val)) if eco2_val != '--' else 0,
         'motion_detected' : bool(motion_on),
     })
     if code == 200: cloud_status = 'Indoor OK'; last_cloud_send = now_str(); return True
@@ -1047,7 +1274,7 @@ while True:
 
     if time.ticks_diff(now, t_wifi) >= 5000:
         check_wifi()
-        h_dot.set_text_color(C_OK if wifi_ok else C_ERR)
+        ab_wdot.set_text_color(C_OK if wifi_ok else C_ERR)
         t_wifi = now
 
     if time.ticks_diff(now, t_wfetch) >= FREQ_OPTS[freq_fetch_idx][1]:
