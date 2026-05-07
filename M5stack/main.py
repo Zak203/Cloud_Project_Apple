@@ -88,20 +88,21 @@ freq_fetch_idx   = 2
 # ╔══════════════════════════════════════════════════════╗
 # ║                     PALETTE                          ║
 # ╚══════════════════════════════════════════════════════╝
-C_BG     = 0x0A1628    # fond principal (deep navy)
-C_BAR    = 0x0F1F38    # top app bar
-C_CARD   = 0x142A47    # carte sur fond
-C_CARD2  = 0x1B3559    # carte hover / active
-C_ACCENT = 0x00BCD4    # accent (cyan, CTA, actif)
-C_ACCENT2= 0x0097A7    # accent foncé (bg pill actif)
-C_HI     = 0xFFFFFF    # texte bright (gros chiffres)
-C_PRI    = 0xE3F2F7    # texte primaire
-C_MUT    = 0x6E8AA0    # texte secondaire
-C_DIM    = 0x3E5876    # texte très faible / lignes
-C_OK     = 0x4CE0A1    # vert succès
-C_WARN   = 0xFFCA28    # ambre warning
-C_ERR    = 0xFF5C7A    # rouge erreur
-C_SEP    = 0x1F3553    # séparateur
+# LIGHT THEME — inspiré écran LCD techno line
+C_BG     = 0xF5F5F0    # fond off-white (papier)
+C_BAR    = 0xEBEBE6    # bar légèrement teintée
+C_CARD   = 0xFFFFFF    # carte blanche pure
+C_CARD2  = 0xE0F2F0    # carte highlight (teal pâle)
+C_ACCENT = 0x0F766E    # accent teal foncé (titres)
+C_ACCENT2= 0xCDEAE6    # accent doux (highlight bg)
+C_HI     = 0x0A0A0A    # texte LCD style (presque noir)
+C_PRI    = 0x1A2128    # texte primaire (encre)
+C_MUT    = 0x6F7B83    # texte secondaire
+C_DIM    = 0xB0BAC0    # texte/ligne très faible
+C_OK     = 0x16824C    # vert
+C_WARN   = 0xC97913    # ambre
+C_ERR    = 0xC24135    # rouge
+C_SEP    = 0xD8D8D2    # séparateur (gris pâle)
 
 # ╔══════════════════════════════════════════════════════╗
 # ║                      STATE                           ║
@@ -138,6 +139,12 @@ indoor_temp = indoor_hum = tvoc_val = eco2_val = '--'
 motion_on = False
 
 t_clock = t_iread = t_wifi = t_wfetch = t_isend = t_wsend = t_ntp = 0
+
+# ── ALARME CO2 ───────────────────────────────────────
+ALARM_ECO2_THRESHOLD = 1200      # ppm — seuil d'alerte chambre
+ALARM_COOLDOWN_MS    = 5 * 60 * 1000   # 5 min entre 2 alarmes
+_alarm_last_ts       = -ALARM_COOLDOWN_MS
+_alarm_audio_ready   = False     # le WAV a-t-il déjà été synthétisé ?
 
 # Spinner voice
 SPIN_FRAMES = ['|', '/', '-', '\\']
@@ -247,45 +254,23 @@ wf_status = M5Label('', x=8, y=190, color=C_MUT, font=FONT_MONT_10)
 
 # ── GROUPES PAR PAGE ─────────────────────────────────
 PAGES = [
-    # 0 HOME
-    [h0_label, h0_temp, h0_unit, h0_icon, h0_main, h0_desc, h0_date],
-    # 1 INDOOR
-    [i_l1, i_v1, i_u1, i_l2, i_v2, i_u2,
-     i_l3, i_v3, i_u3, i_l4, i_v4, i_u4,
-     i_motion],
-    # 2 FORECAST
-    [fc_d1, fc_t1, fc_w1,
-     fc_d2, fc_t2, fc_w2,
-     fc_d3, fc_t3, fc_w3],
-    # 3 CLOUD
-    [cl_dot, cl_st_l, cl_stat, cl_last,
-     cl_t1, cl_ni, cl_t2, cl_nw],
-    # 4 SETTINGS
-    [st_r0n, st_l0, st_v0,
-     st_r1n, st_l1, st_v1,
-     st_r2n, st_l2, st_v2,
-     st_hint],
-    # 5 VOICE
-    [vc_mic, vc_status, vc_step, vc_spin,
-     vc_q_tag, vc_q1, vc_q2,
-     vc_r_tag, vc_r1, vc_r2],
-    # 6 WIFI SELECTOR
-    [wf_title, wf_sub,
-     wf_n0, wf_c0,
-     wf_n1, wf_c1,
-     wf_n2, wf_c2,
-     wf_status],
+    [h0_label, h0_temp, h0_unit, h0_main, h0_desc, h0_date, h0_api],          # HOME
+    [i_temp, i_hum, i_tvoc, i_eco2, i_motion],                                # INDOOR
+    [fc_d1, fc_v1, fc_d2, fc_v2, fc_d3, fc_v3, fc_api],                       # FORECAST
+    [cl_wifi, cl_stat, cl_last, cl_ni, cl_nw, cl_hint],                       # CLOUD
+    [st_l0, st_v0, st_l1, st_v1, st_l2, st_v2, st_hint],                      # SETTINGS
+    [vc_status, vc_step, vc_spin, vc_q_tag, vc_q1, vc_q2, vc_r_tag, vc_r1, vc_r2],  # VOICE
+    [wf_title, wf_sub, wf_n0, wf_n1, wf_n2, wf_status],                       # WIFI
 ]
 
-# Boutons : icônes claires + labels courts pour ne pas saturer
 BTN_MAP = {
-    PAGE_HOME:     ('< retour',   'ROOM',     'suite >'),
-    PAGE_INDOOR:   ('< retour',   'ROOM',     'suite >'),
-    PAGE_FORECAST: ('< retour',   'MAJ',      'suite >'),
-    PAGE_CLOUD:    ('< retour',   'ENVOYER',  'suite >'),
-    PAGE_SETTINGS: ('-',          'LIGNE',    '+'),
-    PAGE_VOICE:    ('< retour',   'PARLER',   'suite >'),
-    PAGE_WIFI_SEL: ('haut',       'CONNECT',  'bas'),
+    PAGE_HOME:     ('< prev', 'ROOM',    'next >'),
+    PAGE_INDOOR:   ('< prev', 'ROOM',    'next >'),
+    PAGE_FORECAST: ('< prev', 'REFRESH', 'next >'),
+    PAGE_CLOUD:    ('< prev', 'SEND',    'next >'),
+    PAGE_SETTINGS: ('-',      'NEXT',    '+'),
+    PAGE_VOICE:    ('< prev', 'PARLER',  'next >'),
+    PAGE_WIFI_SEL: ('^',      'CONNECT', 'v'),
 }
 
 for _pg in PAGES:
@@ -301,39 +286,33 @@ except: pass
 try:    pir  = unit.get(unit.PIR,  unit.PORTB)
 except: pass
 
-# ── TVOC / eCO2 sur PORT C ───────────────────────────
-# Le capteur SGP30/TVOC nécessite un "reboot" du bus avant init :
-# 1) toggle des pins SCL pour débloquer un éventuel esclave bloqué
-# 2) délai de warm-up (le SGP30 reste à 400ppm/0ppb pendant ~15s)
-def _init_gas_portc():
-    try:
-        from machine import Pin
-        # Port C — pins typiques sur M5Core/Core2 : 16 (RX/SDA) + 17 (TX/SCL)
-        scl = Pin(17, Pin.OUT)
-        for _ in range(12):
-            scl.value(0); time.sleep_us(5)
-            scl.value(1); time.sleep_us(5)
-        time.sleep_ms(200)
-    except: pass
+# ── TVOC / eCO2 ──────────────────────────────────────
+# /!\ Sur M5Stack Core2, NE JAMAIS toggler le pin 17 manuellement :
+#     il pilote l'ampli interne (speaker), un set OUTPUT plante le firmware
+#     (Guru Meditation Error / LoadProhibited).
+# On tente juste plusieurs fois sur PORTC puis PORTA en laissant
+# au capteur SGP30 le temps de répondre (warm-up firmware).
+def _init_gas():
+    # Récupère le constructeur TVOC selon ce qu'expose la version d'UIFlow
+    tvoc_type = None
+    for attr in ('TVOC', 'TVOC_SGP30', 'SGP30'):
+        if hasattr(unit, attr):
+            tvoc_type = getattr(unit, attr)
+            break
+    if tvoc_type is None:
+        return None
 
-    # Plusieurs essais : on tente PORTC en priorité, puis PORTA en fallback
-    attempts = [
-        (unit.TVOC,  unit.PORTC),
-        (unit.SGP30, unit.PORTC),
-        (unit.TVOC,  unit.PORTA),
-        (unit.SGP30, unit.PORTA),
-    ]
-    for utype, uport in attempts:
-        for _ in range(3):
+    for uport in (unit.PORTC, unit.PORTA):
+        for _ in range(2):
             try:
-                g = unit.get(utype, uport)
+                g = unit.get(tvoc_type, uport)
                 if g is not None:
                     return g
             except: pass
-            time.sleep_ms(300)
+            time.sleep_ms(200)
     return None
 
-gas = _init_gas_portc()
+gas = _init_gas()
 
 mic = MicRecord()
 
@@ -726,103 +705,28 @@ def voice_flow():
 # Mapping des pages "navigables" (dans le stepper)
 STEPPER_PAGES = [PAGE_HOME, PAGE_INDOOR, PAGE_FORECAST, PAGE_CLOUD, PAGE_VOICE, PAGE_SETTINGS]
 
-def _safe_rect(x, y, w, h, fill, border=None):
-    """Wrapper sûr autour de lcd.rect (signatures variables)."""
-    try:
-        from m5stack import lcd
-        if border is None:
-            border = fill
-        try:    lcd.rect(x, y, w, h, border, fill)
-        except: lcd.rect(x, y, w, h, border)
-    except: pass
-
 def _set_btn_labels(p):
     a, b, c = BTN_MAP.get(p, ('<', '', '>'))
     btn_a.set_text(a)
     btn_b.set_text(b)
     btn_c.set_text(c)
 
-def _paint_chrome():
-    """Dessine tous les fonds (top bar, stepper pills, cards de la page,
-    bottom bar) via lcd.rect. Appelé une fois par changement de page."""
-    p = current_page
-    is_wifi = (p == PAGE_WIFI_SEL)
-
-    # Wipe contenu (entre stepper et bottom bar)
-    _safe_rect(0, 58, 320, 149, C_BG)
-
-    # Top app bar
-    _safe_rect(0, 0,  320, 28, C_BAR)
-    _safe_rect(0, 28, 320, 1,  C_SEP)
-
-    # Stepper pills
-    if is_wifi:
-        _safe_rect(0, 28, 320, 30, C_BG)   # cache la zone stepper
-    else:
-        _safe_rect(0, 28, 320, 30, C_BG)
-        for i in range(6):
-            active = (STEPPER_PAGES[i] == p)
-            x = STEP_X[i]
-            _safe_rect(x, 31, 50, 24, C_ACCENT2 if active else C_CARD)
-
-    # Cards spécifiques par page
-    if p == PAGE_HOME:
-        _safe_rect(8, 64, 304, 134, C_CARD)
-    elif p == PAGE_INDOOR:
-        _safe_rect(8,   64, 144, 56, C_CARD)
-        _safe_rect(160, 64, 152, 56, C_CARD)
-        _safe_rect(8,  128, 144, 56, C_CARD)
-        _safe_rect(160,128, 152, 56, C_CARD)
-    elif p == PAGE_FORECAST:
-        _safe_rect(8, 64,  304, 42, C_CARD)
-        _safe_rect(8, 110, 304, 42, C_CARD)
-        _safe_rect(8, 156, 304, 42, C_CARD)
-    elif p == PAGE_CLOUD:
-        _safe_rect(8, 64,  304, 60, C_CARD)
-        _safe_rect(8, 130, 304, 68, C_CARD)
-    elif p == PAGE_SETTINGS:
-        for i in range(3):
-            y_card = 64 + i * 44
-            active = (settings_sel == i)
-            _safe_rect(8, y_card, 304, 38, C_ACCENT2 if active else C_CARD)
-    elif p == PAGE_VOICE:
-        _safe_rect(8, 64, 304, 50, C_CARD)
-    elif p == PAGE_WIFI_SEL:
-        for i in range(len(WIFI_NETWORKS)):
-            y_card = 104 + i * 32
-            active = (wifi_sel_idx == i)
-            _safe_rect(8, y_card, 304, 28, C_ACCENT2 if active else C_CARD)
-
-    # Bottom bar
-    _safe_rect(0, 206, 320, 1,  C_SEP)
-    _safe_rect(0, 207, 320, 33, C_BAR)
-
 def _draw_stepper():
-    """Met à jour textes + couleurs des numéros et labels du stepper."""
+    """Stepper textuel : page active en teal foncé, autres en gris pâle."""
     is_wifi = (current_page == PAGE_WIFI_SEL)
     for i in range(6):
-        active = (STEPPER_PAGES[i] == current_page) and not is_wifi
         if is_wifi:
-            step_nums[i].set_hidden(True)
-            step_labs[i].set_hidden(True)
+            step_lbls[i].set_hidden(True)
         else:
-            step_nums[i].set_hidden(False)
-            step_labs[i].set_hidden(False)
-            step_nums[i].set_text_color(C_HI if active else C_MUT)
-            step_labs[i].set_text_color(C_HI if active else C_MUT)
-            # bg du label/num matche la pill
-            _set_lbg(step_nums[i], C_ACCENT2 if active else C_CARD)
-            _set_lbg(step_labs[i], C_ACCENT2 if active else C_CARD)
+            step_lbls[i].set_hidden(False)
+            active = (STEPPER_PAGES[i] == current_page)
+            step_lbls[i].set_text_color(C_ACCENT if active else C_DIM)
 
 def show_page():
     boot_msg.set_hidden(True)
-    # 1) cache tous les widgets
     for pg in PAGES:
         for w in pg:
             w.set_hidden(True)
-    # 2) peint les fonds (chrome) via lcd.rect
-    _paint_chrome()
-    # 3) montre les widgets de la page courante
     for w in PAGES[current_page]:
         w.set_hidden(False)
     _draw_stepper()
@@ -831,117 +735,98 @@ def show_page():
     _draw_page()
 
 def _draw_header():
-    """Top app bar : nom appli, room actuel, heure, indicateur wifi."""
-    ab_room.set_text('· ' + room())
+    """Top bar : nom + room + heure + indicateur wifi."""
+    h_room.set_text(room())
     t = time.localtime()
-    ab_time.set_text('{:02d}:{:02d}'.format(t[3], t[4]))
-    ab_wdot.set_text_color(C_OK if wifi_ok else C_ERR)
+    h_time.set_text('{:02d}:{:02d}'.format(t[3], t[4]))
+    h_dot.set_text('o')
+    h_dot.set_text_color(C_OK if wifi_ok else C_ERR)
 
-# ── Helpers pour icônes / sémantique ─────────────────
-def _weather_icon(main_str):
-    """Retourne (icône Unicode, couleur) selon le type de météo."""
-    s = str(main_str).lower()
-    if 'clear'   in s or 'soleil' in s: return ('☼', C_WARN)
-    if 'cloud'   in s or 'nuag'   in s: return ('☁', C_PRI)
-    if 'rain'    in s or 'pluie'  in s: return ('☂', C_ACCENT)
-    if 'snow'    in s or 'neige'  in s: return ('❄', C_HI)
-    if 'thunder' in s or 'orage'  in s: return ('⚡', C_WARN)
-    if 'mist'    in s or 'brume'  in s or 'fog' in s: return ('≈', C_MUT)
-    return ('•', C_MUT)
-
-def _tvoc_color(v):
+# ── Helpers sémantiques (rating étoiles, couleur) ───
+def _air_stars(tvoc, eco2):
+    """Retourne 'XXXXX' avec X = ★ et reste = ☆ selon qualité air.
+    5 étoiles = excellent, 1 = mauvais. None = pas de données."""
     try:
-        n = int(float(v))
-        if n < 220:  return C_OK
-        if n < 660:  return C_WARN
-        return C_ERR
-    except: return C_MUT
+        t = int(float(tvoc)); e = int(float(eco2))
+    except:
+        return '- - - - -'
+    score = 5
+    if t > 100  or e > 600:  score = 4
+    if t > 220  or e > 800:  score = 3
+    if t > 440  or e > 1200: score = 2
+    if t > 660  or e > 1500: score = 1
+    return '*' * score + '.' * (5 - score)
 
-def _eco2_color(v):
+def _air_color(tvoc, eco2):
     try:
-        n = int(float(v))
-        if n < 800:  return C_OK
-        if n < 1500: return C_WARN
-        return C_ERR
+        t = int(float(tvoc)); e = int(float(eco2))
     except: return C_MUT
+    if t > 660 or e > 1500: return C_ERR
+    if t > 220 or e > 800:  return C_WARN
+    return C_OK
 
 def _draw_page():
     p = current_page
 
     if p == PAGE_HOME:
-        h0_label.set_text(room() + ' · exterieur')
+        h0_label.set_text(room() + ' - meteo exterieure')
         h0_temp.set_text(str(outdoor_temp))
-        ico, col = _weather_icon(weather_main)
-        h0_icon.set_text(ico); h0_icon.set_text_color(col)
         h0_main.set_text(str(weather_main))
-        h0_desc.set_text(trunc(str(weather_desc), 28))
+        h0_desc.set_text(trunc(str(weather_desc), 38))
         h0_date.set_text(date_str())
+        h0_api.set_text('MAJ : ' + last_api_time)
 
     elif p == PAGE_INDOOR:
-        i_v1.set_text(str(indoor_temp))
-        i_v2.set_text(str(indoor_hum))
-        i_v3.set_text(str(tvoc_val))
-        i_v4.set_text(str(eco2_val))
-        # Couleurs sémantiques sur TVOC/eCO2
-        i_v3.set_text_color(_tvoc_color(tvoc_val))
-        i_v4.set_text_color(_eco2_color(eco2_val))
+        i_temp.set_text('Temperature  : ' + str(indoor_temp) + ' C')
+        i_hum.set_text('Humidite     : ' + str(indoor_hum) + ' %')
+        # TVOC / eCO2 avec couleur sémantique
+        i_tvoc.set_text('TVOC         : ' + str(tvoc_val) + ' ppb')
+        i_eco2.set_text('eCO2         : ' + str(eco2_val) + ' ppm')
+        air_col = _air_color(tvoc_val, eco2_val)
+        i_tvoc.set_text_color(air_col)
+        i_eco2.set_text_color(air_col)
         if motion_on:
-            i_motion.set_text('● Mouvement detecte dans ' + room())
+            i_motion.set_text('Mouvement    : detecte')
             i_motion.set_text_color(C_WARN)
         else:
-            i_motion.set_text('· Aucun mouvement')
+            i_motion.set_text('Mouvement    : aucun')
             i_motion.set_text_color(C_MUT)
 
     elif p == PAGE_FORECAST:
-        # forecast strings format : "12C  Cloudy"
-        def parse(s):
-            try:
-                t, w = str(s).split('  ', 1)
-                return t.replace('C','°'), w
-            except: return ('--°', '--')
-        t1, w1 = parse(forecast_1)
-        t2, w2 = parse(forecast_2)
-        t3, w3 = parse(forecast_3)
-        fc_t1.set_text(t1); fc_w1.set_text(w1)
-        fc_t2.set_text(t2); fc_w2.set_text(w2)
-        fc_t3.set_text(t3); fc_w3.set_text(w3)
+        fc_v1.set_text(str(forecast_1))
+        fc_v2.set_text(str(forecast_2))
+        fc_v3.set_text(str(forecast_3))
+        fc_api.set_text('MAJ : ' + last_api_time)
 
     elif p == PAGE_CLOUD:
-        # Status dot couleur selon état
-        if 'OK' in cloud_status:
-            cl_dot.set_text_color(C_OK)
-        elif any(x in cloud_status for x in ('ERR','EXC','No')):
-            cl_dot.set_text_color(C_ERR)
-        else:
-            cl_dot.set_text_color(C_WARN)
-        cl_stat.set_text(cloud_status)
+        cl_wifi.set_text('WiFi  : ' + ('connecte' if wifi_ok else 'hors ligne'))
+        cl_wifi.set_text_color(C_OK if wifi_ok else C_ERR)
+        cl_stat.set_text('Cloud : ' + cloud_status)
         cl_stat.set_text_color(cloud_c(cloud_status))
-        cl_last.set_text('Dernier envoi : ' + last_cloud_send)
+        cl_last.set_text('Envoi : ' + last_cloud_send)
         now_ms = time.ticks_ms()
         ri = ms_to_str(FREQ_OPTS[freq_indoor_idx][1]  - time.ticks_diff(now_ms, t_isend))
         rw = ms_to_str(FREQ_OPTS[freq_weather_idx][1] - time.ticks_diff(now_ms, t_wsend))
-        cl_ni.set_text(ri)
-        cl_nw.set_text(rw)
+        cl_ni.set_text('Next indoor  : ' + ri)
+        cl_nw.set_text('Next weather : ' + rw)
 
     elif p == PAGE_SETTINGS:
         _draw_settings()
 
     elif p == PAGE_VOICE:
-        pass   # géré dynamiquement par voice_flow()
+        pass
 
     elif p == PAGE_WIFI_SEL:
         _draw_wifi_sel()
 
 def _draw_wifi_sel():
     labels = [wf_n0, wf_n1, wf_n2]
-    cursors= [wf_c0, wf_c1, wf_c2]
     for i in range(len(WIFI_NETWORKS)):
         active = (wifi_sel_idx == i)
-        bg = C_ACCENT2 if active else C_CARD
-        labels[i].set_text_color(C_HI if active else C_PRI)
-        cursors[i].set_text('>' if active else '')
-        _set_lbg(labels[i], bg)
-        _set_lbg(cursors[i], bg)
+        # Préfixe ">" si actif, sinon espace
+        prefix = '> ' if active else '  '
+        labels[i].set_text(prefix + str(i+1) + '. ' + WIFI_NETWORKS[i][0][:26])
+        labels[i].set_text_color(C_ACCENT if active else C_MUT)
 
 def _wifi_sel_connect():
     global wifi_ok, current_page
@@ -961,26 +846,22 @@ def _wifi_sel_connect():
         wf_status.set_text_color(C_ERR)
 
 def _draw_settings():
-    nums = [st_r0n, st_r1n, st_r2n]
-    labs = [st_l0,  st_l1,  st_l2]
-    vals = [st_v0,  st_v1,  st_v2]
+    labs = [st_l0, st_l1, st_l2]
+    vals = [st_v0, st_v1, st_v2]
+    titles = ['1. Indoor send  ', '2. Weather send ', '3. Weather fetch']
     for i in range(3):
         active = (settings_sel == i)
-        bg = C_ACCENT2 if active else C_CARD
-        nums[i].set_text_color(C_HI if active else C_MUT)
-        labs[i].set_text_color(C_HI if active else C_PRI)
-        vals[i].set_text_color(C_HI if active else C_ACCENT)
-        _set_lbg(nums[i], bg)
-        _set_lbg(labs[i], bg)
-        _set_lbg(vals[i], bg)
+        # Préfixe ">" si actif
+        labs[i].set_text(('> ' if active else '  ') + titles[i])
+        labs[i].set_text_color(C_ACCENT if active else C_MUT)
+        vals[i].set_text_color(C_HI if active else C_PRI)
     st_v0.set_text(FREQ_OPTS[freq_indoor_idx][0])
     st_v1.set_text(FREQ_OPTS[freq_weather_idx][0])
     st_v2.set_text(FREQ_OPTS[freq_fetch_idx][0])
     if settings_sel == 2:
-        st_hint.set_text('B : suivant -> retour aux pages')
+        st_hint.set_text('B : retour aux pages')
     else:
         st_hint.set_text('A : -    B : ligne suivante    C : +')
-    _set_lbg(st_hint, C_BG)
 
 def redraw():
     _draw_header()
@@ -1234,6 +1115,69 @@ def handle_buttons():
             elif current_page == PAGE_VOICE:    voice_flow()
 
 # ╔══════════════════════════════════════════════════════╗
+# ║                    ALARME CO2                        ║
+# ╚══════════════════════════════════════════════════════╝
+ALARM_AUDIO_FILE = '/flash/res/alarm.wav'
+ALARM_TEXT       = 'Attention. Le taux de CO2 est trop eleve dans le ' \
+                   + 'salon. Veuillez ouvrir la fenetre pour aerer la piece.'
+
+def _ensure_alarm_audio():
+    """Synthétise le WAV d'alarme via Cloud TTS la 1re fois (puis cache flash)."""
+    global _alarm_audio_ready
+    if _alarm_audio_ready and file_exists(ALARM_AUDIO_FILE):
+        return True
+    if not wifi_ok:
+        return False
+    try:
+        ok, _msg = https_post_audio_to_file(
+            RESP_HOST, 443, '/',
+            {'answer': ALARM_TEXT.replace('salon', room())},
+            CLOUD_API_KEY,
+            ALARM_AUDIO_FILE
+        )
+        _alarm_audio_ready = bool(ok)
+        return _alarm_audio_ready
+    except:
+        return False
+
+def _alarm_flash_screen(times=4):
+    """Clignote l'écran en rouge pour simuler une LED d'alarme."""
+    for _ in range(times):
+        try:
+            screen.set_screen_bg_color(0xE53935)   # rouge alarme
+        except: pass
+        try: speaker.sing(2200, 1, 250)
+        except: pass
+        wait_ms(160)
+        try:
+            screen.set_screen_bg_color(C_BG)
+        except: pass
+        wait_ms(140)
+
+def _trigger_co2_alarm():
+    """Déclenche l'alarme : flash rouge + bips + voix.
+    Avec cooldown de ALARM_COOLDOWN_MS pour ne pas spammer."""
+    global _alarm_last_ts
+    now = time.ticks_ms()
+    if time.ticks_diff(now, _alarm_last_ts) < ALARM_COOLDOWN_MS:
+        return
+    _alarm_last_ts = now
+
+    # 1) Flash écran rouge + bips d'alarme aigus
+    _alarm_flash_screen(times=4)
+
+    # 2) Repaint l'UI propre
+    try:    screen.set_screen_bg_color(C_BG)
+    except: pass
+    show_page()
+
+    # 3) Voix : "veuillez ouvrir la fenêtre" via TTS Cloud
+    if _ensure_alarm_audio():
+        try:
+            speaker.playWAV('res/alarm.wav', volume=11)
+        except: pass
+
+# ╔══════════════════════════════════════════════════════╗
 # ║                       INIT                           ║
 # ╚══════════════════════════════════════════════════════╝
 wifi_auto_connect()
@@ -1270,11 +1214,16 @@ while True:
     if time.ticks_diff(now, t_iread) >= 3000:
         read_indoor()
         if current_page == PAGE_INDOOR: _draw_page()
+        # Alarme CO2 : déclenche si seuil dépassé (avec cooldown intégré)
+        try:
+            if eco2_val != '--' and int(float(eco2_val)) >= ALARM_ECO2_THRESHOLD:
+                _trigger_co2_alarm()
+        except: pass
         t_iread = now
 
     if time.ticks_diff(now, t_wifi) >= 5000:
         check_wifi()
-        ab_wdot.set_text_color(C_OK if wifi_ok else C_ERR)
+        h_dot.set_text_color(C_OK if wifi_ok else C_ERR)
         t_wifi = now
 
     if time.ticks_diff(now, t_wfetch) >= FREQ_OPTS[freq_fetch_idx][1]:
