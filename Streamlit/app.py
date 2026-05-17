@@ -26,6 +26,7 @@ from data_service import (
     fmt_ts_fr,
     get_freshness_status,
 )
+from chat_service import answer_question, chatbot_ready
 
 
 st.set_page_config(
@@ -69,8 +70,14 @@ html, body, .stApp {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* ════════════════════ FOND ANIMÉ (mesh subtil) ════════════════════ */
 .stApp {
-    background: linear-gradient(180deg, #ffffff 0%, #f8faf9 100%) !important;
+    background:
+        radial-gradient(circle at 18% 12%, rgba(13, 148, 136, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(248, 189, 69, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 78% 92%, rgba(20, 184, 166, 0.12) 0%, transparent 48%),
+        radial-gradient(circle at 5% 70%, rgba(94, 234, 212, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, #fbfdfc 0%, #f4f8f6 60%, #eef5f2 100%) !important;
 }
 
 header[data-testid="stHeader"],
@@ -213,13 +220,198 @@ div[data-baseweb="select"] * {
     border-color: var(--ink);
 }
 
-.control-panel {
-    margin: 24px 0 32px;
-    padding: 24px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: #ffffff;
-    box-shadow: var(--shadow-sm);
+/* Marker invisible (utilisé pour styler le row de contrôles via sibling) */
+.controls-marker { height: 0; padding: 0; margin: 0; visibility: hidden; overflow: hidden; }
+.room-pills-marker { height: 0; padding: 0; margin: 0; visibility: hidden; overflow: hidden; }
+.refresh-slot { height: 0; padding: 0; margin: 0; visibility: hidden; }
+
+/* ── Bouton REFRESH (icône discrète, ronde) ───────────────── */
+button[kind="secondary"][data-testid="stBaseButton-secondary"][aria-label*="Rafraîchir"],
+.stButton:has(button[key="refresh_btn"]) button,
+button[data-testid="stBaseButton-secondary"]:has-text("↻") {
+    /* fallback : ciblage via help-text */
+}
+[data-testid="stButton"] button[title*="Rafraîchir"],
+[data-testid="stHorizontalBlock"] [data-testid="column"]:last-child button[title*="Rafraîchir"] {
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: var(--muted) !important;
+    border: 1px solid var(--line) !important;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+[data-testid="stButton"] button[title*="Rafraîchir"]:hover {
+    background: #f4f6f8 !important;
+    color: var(--ink) !important;
+    transform: rotate(120deg);
+    transition: all 0.3s ease;
+}
+
+/* ── Boutons "Pièce" (style pill icône + label) ───────────── */
+[data-testid="element-container"]:has(.room-pills-marker) + div [data-testid="stHorizontalBlock"] button,
+[data-testid="element-container"]:has(.room-pills-marker) ~ [data-testid="stHorizontalBlock"] button {
+    width: 100% !important;
+    padding: 12px 8px !important;
+    min-height: 56px !important;
+    border-radius: 14px !important;
+    border: 1.5px solid var(--line) !important;
+    background: #ffffff !important;
+    color: var(--soft-ink) !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    transition: all 0.18s ease !important;
+}
+[data-testid="element-container"]:has(.room-pills-marker) + div [data-testid="stHorizontalBlock"] button:hover,
+[data-testid="element-container"]:has(.room-pills-marker) ~ [data-testid="stHorizontalBlock"] button:hover {
+    border-color: #0d9488 !important;
+    background: #f0fdfa !important;
+    color: #115e59 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 14px rgba(13, 148, 136, 0.16) !important;
+}
+/* Bouton actif (type=primary) en teal */
+[data-testid="element-container"]:has(.room-pills-marker) ~ [data-testid="stHorizontalBlock"] button[kind="primary"] {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
+    color: #ffffff !important;
+    border-color: #0d9488 !important;
+    box-shadow: 0 8px 20px rgba(15, 118, 110, 0.30) !important;
+}
+[data-testid="element-container"]:has(.room-pills-marker) ~ [data-testid="stHorizontalBlock"] button[kind="primary"]:hover {
+    transform: translateY(-2px) !important;
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+    color: #ffffff !important;
+}
+
+/* Row de contrôles : ciblage permissif (Streamlit wrap les éléments) */
+[data-testid="element-container"]:has(.controls-marker) + [data-testid="stHorizontalBlock"],
+[data-testid="element-container"]:has(.controls-marker) + div [data-testid="stHorizontalBlock"]:first-child {
+    margin: 14px 0 22px !important;
+    padding: 18px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--radius) !important;
+    background: #ffffff !important;
+    box-shadow: var(--shadow-sm) !important;
+}
+
+/* ════════════ ANIMATIONS GÉNÉRALES (rendu pro) ════════════ */
+@keyframes fadeInUp {
+    0%   { opacity: 0; transform: translateY(14px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInRight {
+    0%   { opacity: 0; transform: translateX(-12px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes shimmer {
+    0%   { background-position: -180px 0; }
+    100% { background-position: 180px 0; }
+}
+@keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 4px 14px rgba(15, 118, 110, 0.18); }
+    50%      { box-shadow: 0 6px 22px rgba(15, 118, 110, 0.32); }
+}
+
+/* Fade-in subtil sur cards et metrics au chargement */
+.grid-card,
+[data-testid="metric-container"],
+.insight,
+.app-shell {
+    animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── STAGGER : décale les delays pour effet cascade ── */
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(1) [data-testid="metric-container"],
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(1) .grid-card { animation-delay: 0.05s; }
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(2) [data-testid="metric-container"],
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(2) .grid-card { animation-delay: 0.12s; }
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(3) [data-testid="metric-container"],
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(3) .grid-card { animation-delay: 0.19s; }
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(4) [data-testid="metric-container"],
+[data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(4) .grid-card { animation-delay: 0.26s; }
+.insight:nth-child(1) { animation-delay: 0.08s; }
+.insight:nth-child(2) { animation-delay: 0.16s; }
+.insight:nth-child(3) { animation-delay: 0.24s; }
+.insight:nth-child(4) { animation-delay: 0.32s; }
+.insight:nth-child(5) { animation-delay: 0.40s; }
+
+/* Cards avec léger effet "glass" via opacité (sans backdrop-filter) */
+.grid-card,
+[data-testid="metric-container"] {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.25s ease,
+                border-color 0.25s ease !important;
+}
+
+.grid-card:hover,
+[data-testid="metric-container"]:hover {
+    transform: translateY(-4px) !important;
+    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.12) !important;
+    border-color: rgba(13, 148, 136, 0.28) !important;
+}
+
+/* Section labels qui apparaissent en glissant depuis la gauche */
+.section-label, .section-header {
+    animation: fadeInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 0.05s;
+}
+
+/* Bouton hover plus doux partout */
+.stButton button {
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.18s ease, background 0.18s ease !important;
+}
+.stButton button:hover {
+    transform: translateY(-1px);
+}
+
+/* Scrollbar custom pour toute l'app */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+    background: rgba(15, 118, 110, 0.22);
+    border-radius: 99px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 118, 110, 0.42);
+    background-clip: content-box;
+}
+
+/* Plotly : conteneur avec ombre douce */
+[data-testid="stPlotlyChart"] {
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 0.1s;
+}
+
+/* Selectbox + inputs : transitions douces */
+div[data-baseweb="select"] > div {
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+div[data-baseweb="select"] > div:hover {
+    border-color: rgba(13, 148, 136, 0.5) !important;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.08) !important;
+}
+
+/* Topbar / app-shell : élévation subtile au hover */
+.app-shell {
+    transition: box-shadow 0.3s ease;
+}
+.app-shell:hover {
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.10);
 }
 
 .hero {
@@ -743,23 +935,572 @@ div[data-baseweb="select"] * {
     font-weight: 500;
 }
 
+/* ════════════ FLOATING CHATBOT BUTTON ════════════ */
+/* Wrapper fixé en bas à droite, taille contrainte au cercle */
+div[data-testid="stPopover"],
+div.stPopover {
+    position: fixed !important;
+    right: 28px !important;
+    bottom: 28px !important;
+    z-index: 9999 !important;
+    width: 64px !important;
+    height: 64px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Tous les wrappers internes : contraints au cercle */
+div[data-testid="stPopover"] > div,
+div[data-testid="stPopover"] > div > div {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+@keyframes botPulse {
+    0%, 100% { box-shadow: 0 16px 38px rgba(15, 118, 110, 0.32), 0 0 0 0 rgba(52, 211, 153, 0.55); }
+    50%      { box-shadow: 0 16px 38px rgba(15, 118, 110, 0.32), 0 0 0 14px rgba(52, 211, 153, 0); }
+}
+
+/* Cible le bouton du popover quelle que soit la version Streamlit */
+div[data-testid="stPopover"] button,
+div[data-testid="stPopover"] [data-testid="stBaseButton-secondary"],
+div[data-testid="stPopover"] [data-testid="baseButton-secondary"],
+button[data-testid="stPopoverButton"] {
+    position: relative !important;
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+    max-width: 64px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    border: 0 !important;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 60%, #115e59 100%) !important;
+    color: transparent !important;
+    overflow: visible !important;
+    animation: botPulse 2.8s ease-in-out infinite;
+    transition: transform 0.2s ease;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+div[data-testid="stPopover"] button:hover {
+    transform: translateY(-2px) scale(1.04) !important;
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 60%, #0f766e 100%) !important;
+}
+
+/* Texte du bouton ("Chat") caché et remplacé par SVG en background */
+div[data-testid="stPopover"] button > div,
+div[data-testid="stPopover"] button p,
+div[data-testid="stPopover"] button span {
+    font-size: 0 !important;
+    color: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+div[data-testid="stPopover"] button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z'/><circle cx='8.5' cy='12' r='1' fill='white'/><circle cx='12' cy='12' r='1' fill='white'/><circle cx='15.5' cy='12' r='1' fill='white'/></svg>");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 28px 28px;
+    pointer-events: none;
+}
+
+/* Pastille verte "en ligne" */
+div[data-testid="stPopover"] button::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #34d399;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+    pointer-events: none;
+}
+
+
+/* ════════════ CHAT PANEL ════════════ */
+/* Tuer le fond sombre + padding sombre des wrappers BaseWeb */
+[data-baseweb="popover"],
+[data-baseweb="popover"] > div,
+[data-baseweb="popover"] > div > div,
+[data-baseweb="popover"] [data-baseweb="popover-inner"],
+[data-baseweb="popover"] [class*="popover"],
+[data-baseweb="popover"] [class*="Popover"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* La carte blanche : contour visible + ombrage prononcé */
+[data-baseweb="popover"] [data-testid="stPopoverBody"] {
+    width: 380px !important;
+    min-width: 380px !important;
+    max-width: 420px !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border-radius: 18px !important;
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.10),
+        0 8px 20px rgba(15, 23, 42, 0.14),
+        0 30px 80px rgba(15, 23, 42, 0.30),
+        0 50px 120px rgba(13, 148, 136, 0.12) !important;
+    overflow: hidden !important;
+    border: 2px solid #cbd5e1 !important;
+}
+
+/* ════════════ TYPING INDICATOR (3 points bondissants) ════════════ */
+.typing-bubble {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 16px !important;
+    min-height: 36px;
+}
+.typing-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #0d9488;
+    display: inline-block;
+    animation: typingBounce 1.1s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.18s; }
+.typing-dot:nth-child(3) { animation-delay: 0.36s; }
+@keyframes typingBounce {
+    0%, 70%, 100% { transform: translateY(0); opacity: 0.35; }
+    35%           { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Vertical block interne : pas de gap, pas de padding */
+[data-baseweb="popover"] [data-testid="stVerticalBlock"],
+[data-baseweb="popover"] [data-testid="stPopoverBody"] > div {
+    padding: 0 !important;
+    gap: 0 !important;
+    background: #ffffff !important;
+}
+
+/* Tuer marges des éléments enfants */
+[data-baseweb="popover"] [data-testid="stMarkdown"],
+[data-baseweb="popover"] [data-testid="element-container"] {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.chatbot-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: #ffffff;
+}
+
+.bot-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    position: relative;
+    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.32);
+}
+.bot-avatar svg { width: 22px; height: 22px; }
+.bot-avatar::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #34d399;
+    border: 2px solid #ffffff;
+}
+
+.chatbot-title {
+    color: var(--ink);
+    font-size: 1.02rem;
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+
+.chatbot-subtitle {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chatbot-subtitle::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.7);
+}
+
+/* ════════════ CHIPS ════════════ */
+.chatbot-quick-title {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 6px 0 8px;
+}
+
+/* Restyle des boutons Streamlit utilisés comme chips */
+div[data-testid="stPopover"] div[data-testid="column"] .stButton button {
+    width: 100%;
+    min-height: 0;
+    padding: 8px 10px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(15, 118, 110, 0.22) !important;
+    background: #f0fdfa !important;
+    color: #115e59 !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    text-align: center;
+    transition: all 0.15s ease;
+}
+
+div[data-testid="stPopover"] div[data-testid="column"] .stButton button:hover {
+    background: #ccfbf1 !important;
+    border-color: #14b8a6 !important;
+    transform: translateY(-1px);
+}
+
+/* ════════════ MESSAGES BUBBLES ════════════ */
+.chatbot-stream {
+    height: 280px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #ffffff;
+}
+.chatbot-stream::-webkit-scrollbar { width: 6px; }
+.chatbot-stream::-webkit-scrollbar-thumb {
+    background: rgba(15, 118, 110, 0.3);
+    border-radius: 99px;
+}
+
+.chat-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+.chat-row.user { justify-content: flex-end; }
+
+.chat-avatar-mini {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 900;
+}
+
+.chat-bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+
+.chat-bubble.assistant {
+    background: #ffffff;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 16px 16px 16px 4px;
+    box-shadow: 0 2px 8px rgba(24, 33, 40, 0.06);
+}
+
+.chat-bubble.user {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    color: #ffffff;
+    border-radius: 16px 16px 4px 16px;
+    box-shadow: 0 4px 14px rgba(15, 118, 110, 0.28);
+}
+
+.chat-sql {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(0,0,0,0.08);
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.chat-error {
+    margin-top: 6px;
+    color: #c24135;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+/* ════════════ INPUT AREA (footer du chat) ════════════ */
+/* Conteneur form : pas de bordure, pas de fond foncé */
+[data-baseweb="popover"] [data-testid="stForm"],
+[data-baseweb="popover"] div[data-testid="stForm"] {
+    padding: 10px 14px 14px !important;
+    background: #ffffff !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Wrapper interne du textarea : tuer toute déco */
+[data-baseweb="popover"] [data-testid="stTextArea"] {
+    margin: 0 !important;
+    background: transparent !important;
+}
+[data-baseweb="popover"] [data-testid="stTextArea"] > div,
+[data-baseweb="popover"] [data-testid="stTextArea"] [data-baseweb="textarea"],
+[data-baseweb="popover"] [data-testid="stTextArea"] [data-baseweb="base-input"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Le textarea LUI-MÊME : bord arrondi, fond gris clair, texte noir lisible */
+[data-baseweb="popover"] [data-testid="stTextArea"] textarea {
+    border-radius: 18px !important;
+    border: 1.5px solid #e2e8f0 !important;
+    padding: 10px 14px !important;
+    font-size: 0.92rem !important;
+    background: #f4f6f8 !important;
+    color: #0f172a !important;
+    -webkit-text-fill-color: #0f172a !important;
+    transition: all 0.15s ease;
+    resize: none !important;
+    min-height: 42px !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+[data-baseweb="popover"] [data-testid="stTextArea"] textarea:focus {
+    border-color: #0d9488 !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14) !important;
+}
+/* Placeholder visible (gris, pas blanc) */
+[data-baseweb="popover"] [data-testid="stTextArea"] textarea::placeholder {
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
+    opacity: 1 !important;
+}
+[data-baseweb="popover"] [data-testid="stTextArea"] textarea::-webkit-input-placeholder {
+    color: #94a3b8 !important;
+}
+
+/* Bouton Envoyer : gradient teal, pleine largeur */
+[data-baseweb="popover"] [data-testid="stForm"] .stButton,
+[data-baseweb="popover"] [data-testid="stFormSubmitButton"] {
+    margin-top: 8px !important;
+}
+[data-baseweb="popover"] [data-testid="stForm"] button,
+[data-baseweb="popover"] [data-testid="stFormSubmitButton"] button {
+    width: 100% !important;
+    border-radius: 18px !important;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    font-weight: 800 !important;
+    font-size: 0.88rem !important;
+    padding: 10px 18px !important;
+    min-height: 40px !important;
+    box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25) !important;
+    transition: transform 0.15s ease;
+}
+[data-baseweb="popover"] [data-testid="stForm"] button:hover,
+[data-baseweb="popover"] [data-testid="stFormSubmitButton"] button:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+}
+[data-baseweb="popover"] [data-testid="stForm"] button:disabled,
+[data-baseweb="popover"] [data-testid="stFormSubmitButton"] button:disabled {
+    background: #cbd5e1 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Label "Question" caché par label_visibility=collapsed Streamlit */
+[data-baseweb="popover"] [data-testid="stTextArea"] label,
+[data-baseweb="popover"] [data-testid="stWidgetLabel"] {
+    display: none !important;
+}
+
+/* ════════════════════ RESPONSIVE ════════════════════ */
+/* Tablette (≤ 980px) */
 @media (max-width: 980px) {
-    .block-container { padding: 16px 20px 40px !important; }
-    .topbar { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .block-container { padding: 14px 16px 40px !important; }
+    .topbar { flex-direction: column; align-items: flex-start; gap: 14px; padding: 14px 16px; }
     .nav-pills { justify-content: flex-start; }
     .hero { grid-template-columns: 1fr; }
     .scene {
-        min-height: 360px;
+        min-height: 320px;
         border-left: 0;
         border-top: 1px solid var(--line);
     }
-    .hero-copy { padding: 32px; }
-    .hero h1 { font-size: 2.5rem; }
+    .hero-copy { padding: 28px; }
+    .hero h1 { font-size: clamp(2.2rem, 7vw, 3.5rem); }
+    .hero-text { font-size: 0.98rem; }
+
+    /* Cards: forcer 1-2 colonnes */
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        min-width: calc(50% - 8px) !important;
+        flex: 1 1 calc(50% - 8px) !important;
+    }
+
+    /* Chatbot */
+    div[data-testid="stPopover"] {
+        right: 16px !important;
+        bottom: 16px !important;
+        width: 56px !important;
+        height: 56px !important;
+    }
+    div[data-testid="stPopover"] button {
+        width: 56px !important;
+        height: 56px !important;
+        min-width: 56px !important;
+        min-height: 56px !important;
+        max-width: 56px !important;
+    }
+    [data-baseweb="popover"] [data-testid="stPopoverBody"] {
+        width: 92vw !important;
+        min-width: 0 !important;
+        max-width: 380px !important;
+    }
+    .chatbot-stream { height: 240px !important; }
+
+    /* Splash : ajustements */
+    .splash-title { font-size: clamp(2.2rem, 9vw, 3.6rem) !important; }
+    .splash-house { width: 100px !important; height: 100px !important; }
+    .splash-subtitle { font-size: 0.78rem !important; letter-spacing: 0.12em !important; padding: 0 16px; text-align: center; }
+    .splash-loader { width: 180px !important; }
+}
+
+/* Smartphone (≤ 640px) — 1 colonne, plus serré */
+@media (max-width: 640px) {
+    .block-container { padding: 10px 12px 36px !important; }
+    .brand-title { font-size: 0.96rem !important; }
+    .brand-subtitle { font-size: 0.74rem !important; }
+    .brand-mark { width: 36px !important; height: 36px !important; font-size: 1rem !important; }
+    .hero-copy { padding: 22px 20px !important; }
+    .hero h1 { font-size: clamp(1.9rem, 8vw, 2.6rem) !important; }
+    .hero-text { font-size: 0.92rem !important; line-height: 1.45 !important; }
+    .scene { min-height: 240px !important; }
+
+    /* Cards en 1 colonne sur smartphone */
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        min-width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    [data-testid="metric-container"] { padding: 14px 16px !important; }
+    [data-testid="metric-container"] [data-testid="metric-value"] {
+        font-size: 1.5rem !important;
+    }
+
+    /* Controls : période + pièce + refresh en colonne */
+    .controls-marker + div [data-testid="stHorizontalBlock"],
+    [data-testid="element-container"]:has(.controls-marker) ~ [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    /* Bouton refresh : plein largeur mobile */
+    [data-testid="stButton"] button[title*="Rafraîchir"] {
+        width: 100% !important;
+        border-radius: 12px !important;
+        height: 42px !important;
+        font-size: 1rem !important;
+    }
+
+    /* Plotly charts : pas trop hauts */
+    [data-testid="stPlotlyChart"] { min-height: 280px !important; }
+
+    /* Chatbot bulles plus petites */
+    .chat-bubble { max-width: 86% !important; font-size: 0.84rem !important; }
+    [data-baseweb="popover"] [data-testid="stPopoverBody"] {
+        width: 94vw !important;
+        max-width: 94vw !important;
+    }
+    .chatbot-stream { height: 220px !important; padding: 12px !important; }
+
+    /* Splash : encore plus compact */
+    .splash-title { font-size: clamp(1.8rem, 10vw, 2.8rem) !important; }
+    .splash-house { width: 84px !important; height: 84px !important; }
+    .splash-loader { width: 160px !important; height: 2px !important; }
+    .splash-content { gap: 16px !important; padding: 0 20px; }
+}
+
+/* Très petits écrans (≤ 380px) */
+@media (max-width: 380px) {
+    .block-container { padding: 8px 10px 32px !important; }
+    .hero h1 { font-size: 1.7rem !important; }
+    .splash-title { font-size: 1.7rem !important; }
+    [data-baseweb="popover"] [data-testid="stPopoverBody"] {
+        width: 96vw !important;
+    }
+}
+
+/* Touch-friendly : surfaces de clic minimum 44px sur mobile */
+@media (hover: none) and (pointer: coarse) {
+    button, .stButton button, [data-baseweb="select"] > div {
+        min-height: 44px !important;
+    }
+    /* Désactive les animations hover sur tactile pour pas de "stuck hover" */
+    .grid-card:hover, [data-testid="metric-container"]:hover {
+        transform: none !important;
+    }
 }
 </style>
 """
 
 st.markdown(CSS, unsafe_allow_html=True)
+
+# Force le meta viewport pour rendu mobile à l'échelle réelle
+st.markdown(
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">',
+    unsafe_allow_html=True,
+)
 
 
 PROJECT_DEFAULT = "your-project-id"
@@ -1204,9 +1945,21 @@ def close_shell():
     st.markdown("</div>", unsafe_allow_html=True)
 
 
+ROOM_ICONS = {
+    ALL_ROOMS_VALUE: "🏠",
+    "Salon":   "🛋️",
+    "Chambre": "🛏️",
+    "Cuisine": "🍳",
+    "Bureau":  "💻",
+    "Balcon":  "🌿",
+}
+
+
 def render_controls(room_options: list[str], room_labels: dict[str, str]):
-    st.markdown('<div class="control-panel">', unsafe_allow_html=True)
-    c1, c2, c3 = st.columns([1.1, 1.0, 0.72], vertical_alignment="bottom")
+    # Marker invisible pour styler le row suivant via CSS sibling
+    st.markdown('<div class="controls-marker"></div>', unsafe_allow_html=True)
+
+    c1, c2, c3 = st.columns([2.4, 2.4, 0.7], vertical_alignment="bottom")
 
     time_options = {
         "Dernière heure": 1,
@@ -1215,20 +1968,34 @@ def render_controls(room_options: list[str], room_labels: dict[str, str]):
         "7 derniers jours": 168,
         "30 derniers jours": 720,
     }
+    time_keys = list(time_options.keys())
     with c1:
-        selected_range = st.selectbox("Période observée", list(time_options.keys()), index=2)
+        selected_range = st.selectbox(
+            "Période observée",
+            time_keys,
+            index=len(time_keys) - 1,   # 30 derniers jours par défaut
+        )
     with c2:
-        selected_label = st.selectbox("Pièce", [room_labels[r] for r in room_options], index=0)
+        # Selectbox des pièces avec icônes inline dans le label
+        room_display = [
+            f"{ROOM_ICONS.get(r, '🏠')}  {room_labels[r]}" for r in room_options
+        ]
+        selected_idx = st.selectbox(
+            "Pièce",
+            list(range(len(room_options))),
+            index=0,
+            format_func=lambda i: room_display[i],
+        )
+        selected_room = room_options[selected_idx]
     with c3:
-        refresh = st.button("Rafraîchir")
-    st.markdown("</div>", unsafe_allow_html=True)
+        st.markdown('<div class="refresh-slot"></div>', unsafe_allow_html=True)
+        refresh = st.button("↻", key="refresh_btn", help="Rafraîchir les données")
 
     if refresh:
         st.cache_data.clear()
         st.rerun()
 
-    label_to_room = {v: k for k, v in room_labels.items()}
-    return label_to_room[selected_label], selected_range, time_options[selected_range]
+    return selected_room, selected_range, time_options[selected_range]
 
 
 def render_offline_banner(freshness: FreshnessStatus, fallback_df: pd.DataFrame) -> None:
@@ -1422,20 +2189,23 @@ def render_verdict(
         )
         improve_html = f'<div class="improve-section"><div class="improve-title">Ce qui peut être amélioré</div>{items_html}</div>'
 
-    fallback_note = f'<div style="margin-top:8px;font-size:0.82rem;color:#c97913;">⚠ {e(fmt_fallback_note(row))}</div>' if is_fallback else ""
-    st.markdown(
-        f"""
-        <div class="grid-card verdict {tone}">
-            <div class="card-label">Diagnostic</div>
-            <div class="verdict-title">{e(label)} · {score if score is not None else '—'}/100</div>
-            <div class="verdict-body">{e(hum_title)}. {e(hum_text)}{e(weather_text)}</div>
-            {co2_line}
-            {improve_html}
-            {fallback_note}
-        </div>
-        """,
-        unsafe_allow_html=True,
+    # NB : on dédente l'HTML pour éviter que Markdown interprète
+    # l'indentation comme un bloc de code (bug des f-strings indentés).
+    card_html = (
+        f'<div class="grid-card verdict {tone}">'
+        f'<div class="card-label">Diagnostic</div>'
+        f'<div class="verdict-title">{e(label)} · {score if score is not None else "—"}/100</div>'
+        f'<div class="verdict-body">{e(hum_title)}. {e(hum_text)}{e(weather_text)}</div>'
+        f'{co2_line}'
+        f'{improve_html}'
     )
+    if is_fallback:
+        card_html += (
+            f'<div style="margin-top:8px;font-size:0.82rem;color:#c97913;">'
+            f'⚠ {e(fmt_fallback_note(row))}</div>'
+        )
+    card_html += '</div>'
+    st.markdown(card_html, unsafe_allow_html=True)
 
 
 def render_insights(insights: list[str]):
@@ -1476,7 +2246,12 @@ def line_chart(df: pd.DataFrame, y_columns: list[dict], title: str, height: int 
 
 
 def render_room_compass(summary: pd.DataFrame, fallback_summary: pd.DataFrame | None = None):
-    active = summary if not summary.empty else (fallback_summary or pd.DataFrame())
+    if not summary.empty:
+        active = summary
+    elif fallback_summary is not None and not fallback_summary.empty:
+        active = fallback_summary
+    else:
+        active = pd.DataFrame()
     is_fallback = summary.empty and not active.empty
     if active.empty:
         st.info("Aucune mesure par pièce disponible. Sélectionnez une pièce sur le M5Stack avant de le poser.")
@@ -1536,7 +2311,12 @@ def render_motion_chart(df: pd.DataFrame):
 
 
 def render_forecasts(weather_df: pd.DataFrame, fallback_weather_df: pd.DataFrame | None = None):
-    active_df = weather_df if not weather_df.empty else (fallback_weather_df or pd.DataFrame())
+    if not weather_df.empty:
+        active_df = weather_df
+    elif fallback_weather_df is not None and not fallback_weather_df.empty:
+        active_df = fallback_weather_df
+    else:
+        active_df = pd.DataFrame()
     if active_df.empty:
         st.markdown(
             """
@@ -1604,7 +2384,386 @@ def render_voice_panel():
     )
 
 
+def render_chatbot(project: str, dataset: str):
+    if "maison_chat_messages" not in st.session_state:
+        st.session_state.maison_chat_messages = [
+            {
+                "role": "assistant",
+                "content": (
+                    "Bonjour, je suis l'assistant de votre maison. "
+                    "Posez-moi une question."
+                ),
+                "sql": "",
+            }
+        ]
+
+    ready, reason = chatbot_ready()
+
+    # SVG avatar inline pour le header
+    avatar_svg = (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'
+        '<circle cx="8.5" cy="12" r="1" fill="white"/>'
+        '<circle cx="12" cy="12" r="1" fill="white"/>'
+        '<circle cx="15.5" cy="12" r="1" fill="white"/>'
+        '</svg>'
+    )
+
+    with st.popover("Chat", use_container_width=False):
+        # 1) HEADER (haut)
+        st.markdown(
+            f"""
+            <div class="chatbot-head">
+                <div class="bot-avatar">{avatar_svg}</div>
+                <div>
+                    <div class="chatbot-title">Assistant Maison</div>
+                    <div class="chatbot-subtitle">En ligne</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        if not ready:
+            st.warning(reason)
+
+        # 2) MESSAGES (zone centrale)
+        bubbles_html = []
+        for msg in st.session_state.maison_chat_messages[-12:]:
+            role = "user" if msg.get("role") == "user" else "assistant"
+            extras = ""
+            if msg.get("error"):
+                extras += f'<div class="chat-error">{e(msg["error"])}</div>'
+            content = e(msg.get("content", "")).replace("\n", "<br>")
+            if role == "assistant":
+                bubbles_html.append(
+                    '<div class="chat-row assistant">'
+                    '<div class="chat-avatar-mini">AI</div>'
+                    f'<div class="chat-bubble assistant">{content}{extras}</div>'
+                    '</div>'
+                )
+            else:
+                bubbles_html.append(
+                    '<div class="chat-row user">'
+                    f'<div class="chat-bubble user">{content}</div>'
+                    '</div>'
+                )
+
+        # Si une question est en cours de traitement → typing indicator à la fin
+        pending_q = st.session_state.get("maison_chat_pending_q")
+        if pending_q:
+            bubbles_html.append(
+                '<div class="chat-row assistant">'
+                '<div class="chat-avatar-mini">AI</div>'
+                '<div class="chat-bubble assistant typing-bubble">'
+                '<span class="typing-dot"></span>'
+                '<span class="typing-dot"></span>'
+                '<span class="typing-dot"></span>'
+                '</div></div>'
+            )
+
+        st.markdown(
+            '<div class="chatbot-stream">' + "".join(bubbles_html) + "</div>",
+            unsafe_allow_html=True,
+        )
+
+        # 3) INPUT (bas)
+        with st.form("maison_chatbot_form", clear_on_submit=True):
+            question = st.text_area(
+                "Question",
+                placeholder="Écrivez un message…",
+                height=68,
+                label_visibility="collapsed",
+            )
+            submitted = st.form_submit_button("Envoyer", disabled=not ready)
+
+        # ── PHASE 1 : utilisateur soumet → on affiche son message + typing ─
+        if submitted and question.strip():
+            user_question = question.strip()
+            st.session_state.maison_chat_messages.append(
+                {"role": "user", "content": user_question, "sql": ""}
+            )
+            st.session_state["maison_chat_pending_q"] = user_question
+            st.rerun()
+
+        # ── PHASE 2 : on traite la question en attente ────────────────────
+        if pending_q:
+            result = answer_question(
+                pending_q,
+                get_bq_client(),
+                project,
+                dataset,
+            )
+            if result.ok:
+                st.session_state.maison_chat_messages.append(
+                    {"role": "assistant", "content": result.answer, "sql": result.sql}
+                )
+            else:
+                st.session_state.maison_chat_messages.append(
+                    {
+                        "role": "assistant",
+                        "content": "Désolé, je n'ai pas pu trouver la réponse.",
+                        "sql": result.sql,
+                        "error": result.error,
+                    }
+                )
+            st.session_state["maison_chat_pending_q"] = None
+            st.rerun()
+
+
+
+SPLASH_HTML = """
+<style>
+/* ════════════════════ SPLASH SCREEN ════════════════════ */
+@keyframes splashExit {
+    0%, 85%   { opacity: 1; visibility: visible; pointer-events: all; }
+    100%      { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@keyframes bgPulse {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+}
+@keyframes ringExpand {
+    0%   { transform: scale(0); opacity: 0.85; border-width: 4px; }
+    100% { transform: scale(7); opacity: 0; border-width: 1px; }
+}
+@keyframes drawHouse {
+    0%   { stroke-dashoffset: 600; opacity: 0; }
+    10%  { opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes fillHouse {
+    0%, 60% { fill-opacity: 0; }
+    100%    { fill-opacity: 1; }
+}
+@keyframes houseGlow {
+    0%, 100% { filter: drop-shadow(0 0 18px rgba(20, 184, 166, 0.55)); }
+    50%      { filter: drop-shadow(0 0 38px rgba(52, 211, 153, 0.95)); }
+}
+@keyframes letterPop {
+    0%   { opacity: 0; transform: translateY(28px) scale(0.6) rotateX(-90deg); filter: blur(8px); }
+    60%  { opacity: 1; transform: translateY(-4px) scale(1.06) rotateX(0deg); filter: blur(0); }
+    100% { transform: translateY(0) scale(1) rotateX(0deg); }
+}
+@keyframes subtitleReveal {
+    0%, 60% { opacity: 0; transform: translateY(10px); letter-spacing: 0.4em; }
+    100%    { opacity: 1; transform: translateY(0); letter-spacing: 0.18em; }
+}
+@keyframes loaderFill {
+    0%   { width: 0%; }
+    100% { width: 100%; }
+}
+@keyframes particleFloat {
+    0%   { transform: translate3d(0,0,0) scale(0.6); opacity: 0; }
+    20%  { opacity: 0.9; }
+    100% { transform: translate3d(var(--dx), var(--dy), 0) scale(1.2); opacity: 0; }
+}
+@keyframes scanLine {
+    0%   { transform: translateY(-100vh); opacity: 0; }
+    20%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { transform: translateY(100vh); opacity: 0; }
+}
+
+.splash-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 30% 40%, #134e4a 0%, transparent 50%),
+        radial-gradient(circle at 70% 65%, #0d9488 0%, transparent 55%),
+        linear-gradient(135deg, #020617 0%, #0f172a 40%, #134e4a 100%);
+    background-size: 200% 200%;
+    animation:
+        bgPulse 5s ease-in-out infinite,
+        splashExit 4.6s ease-out forwards;
+}
+
+/* Ondes concentriques qui s'expandent */
+.splash-overlay::before,
+.splash-overlay::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 120px; height: 120px;
+    margin: -60px 0 0 -60px;
+    border: 2px solid rgba(52, 211, 153, 0.55);
+    border-radius: 50%;
+    animation: ringExpand 2.8s ease-out infinite;
+}
+.splash-overlay::after { animation-delay: 0.9s; }
+
+/* Ligne de scan vertical (effet sci-fi) */
+.splash-scan {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 48%, rgba(52, 211, 153, 0.18) 50%, transparent 52%);
+    animation: scanLine 2.2s ease-in-out forwards;
+    pointer-events: none;
+}
+
+/* Particules flottantes */
+.splash-particles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.splash-particles span {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 14px #34d399;
+    opacity: 0;
+    animation: particleFloat 2.6s ease-out forwards;
+}
+
+/* Contenu central */
+.splash-content {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+}
+
+.splash-house {
+    width: 130px;
+    height: 130px;
+    animation: houseGlow 2.4s ease-in-out infinite;
+}
+.splash-house path {
+    stroke: #34d399;
+    stroke-width: 3;
+    fill: #14b8a6;
+    fill-opacity: 0;
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation:
+        drawHouse 2.0s cubic-bezier(0.6, 0.04, 0.2, 1) 0.3s forwards,
+        fillHouse 1.4s ease-out 1.9s forwards;
+}
+
+.splash-title {
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 4.2rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    margin: 0;
+    perspective: 600px;
+    text-shadow: 0 0 30px rgba(52, 211, 153, 0.4);
+}
+.splash-title span {
+    display: inline-block;
+    opacity: 0;
+    animation: letterPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.splash-title span.gap { width: 0.45ch; }
+
+.splash-subtitle {
+    color: rgba(255,255,255,0.78);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    opacity: 0;
+    animation: subtitleReveal 1.2s ease-out 2.8s forwards;
+}
+
+.splash-loader {
+    width: 240px;
+    height: 3px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 12px;
+    opacity: 0;
+    animation: subtitleReveal 0.5s ease-out 3.1s forwards;
+}
+.splash-loader-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #14b8a6, #34d399, #fbbf24);
+    border-radius: 99px;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+    animation: loaderFill 1.3s cubic-bezier(0.4, 0, 0.2, 1) 3.2s forwards;
+}
+</style>
+
+<div class="splash-overlay">
+  <div class="splash-scan"></div>
+
+  <div class="splash-particles">
+    <span style="left:12%; top:80%; --dx:20px; --dy:-380px; animation-delay:0.1s;"></span>
+    <span style="left:22%; top:90%; --dx:-30px; --dy:-450px; animation-delay:0.25s;"></span>
+    <span style="left:34%; top:85%; --dx:14px; --dy:-420px; animation-delay:0.4s;"></span>
+    <span style="left:46%; top:95%; --dx:-22px; --dy:-500px; animation-delay:0.15s;"></span>
+    <span style="left:58%; top:88%; --dx:28px; --dy:-440px; animation-delay:0.35s;"></span>
+    <span style="left:70%; top:82%; --dx:-18px; --dy:-410px; animation-delay:0.2s;"></span>
+    <span style="left:84%; top:90%; --dx:12px; --dy:-460px; animation-delay:0.5s;"></span>
+    <span style="left:18%; top:20%; --dx:-30px; --dy:300px; animation-delay:0.6s;"></span>
+    <span style="left:48%; top:14%; --dx:20px; --dy:350px; animation-delay:0.8s;"></span>
+    <span style="left:80%; top:18%; --dx:-15px; --dy:280px; animation-delay:1.0s;"></span>
+    <span style="left:5%; top:50%; --dx:380px; --dy:-30px; animation-delay:0.3s;"></span>
+    <span style="left:95%; top:50%; --dx:-380px; --dy:-30px; animation-delay:0.45s;"></span>
+  </div>
+
+  <div class="splash-content">
+    <svg class="splash-house" viewBox="0 0 100 100">
+      <path d="M50 12 L88 48 L80 48 L80 86 L58 86 L58 60 L42 60 L42 86 L20 86 L20 48 L12 48 Z"/>
+    </svg>
+
+    <h1 class="splash-title">__TITLE_SPANS__</h1>
+
+    <div class="splash-subtitle">Confort intelligent · en temps réel</div>
+
+    <div class="splash-loader">
+      <div class="splash-loader-bar"></div>
+    </div>
+  </div>
+</div>
+"""
+
+
+def _build_splash_html() -> str:
+    # Lettres avec leurs delays (en s) ; None = gap entre mots
+    letters = [
+        ("M", 1.30), ("a", 1.40), ("i", 1.50), ("s", 1.60),
+        ("o", 1.70), ("n", 1.80),
+        (" ", None),
+        ("V", 2.00), ("i", 2.10), ("v", 2.20), ("a", 2.30),
+        ("n", 2.40), ("t", 2.50), ("e", 2.60),
+    ]
+    parts = []
+    for char, delay in letters:
+        if delay is None:
+            parts.append('<span class="gap"></span>')
+        else:
+            parts.append(f'<span style="animation-delay:{delay}s;">{char}</span>')
+    # Un span par ligne pour éviter que Markdown sorte du mode HTML
+    spans = "\n".join(parts)
+    return SPLASH_HTML.replace("__TITLE_SPANS__", spans)
+
+
 def main():
+    # ── Splash d'ouverture (cinématique, ~4.6s) ───────────────
+    if not st.session_state.get("splash_shown"):
+        st.session_state.splash_shown = True
+        # st.html() rend l'HTML sans passer par le parser Markdown
+        # (évite les bugs de spans rendus en texte brut).
+        if hasattr(st, "html"):
+            st.html(_build_splash_html())
+        else:
+            st.markdown(_build_splash_html(), unsafe_allow_html=True)
+
     try:
         rooms = fetch_rooms()
     except Exception:
@@ -1866,6 +3025,8 @@ def main():
             display_w = weather_df if not weather_df.empty else eff_weather
             st.dataframe(display_w.sort_values("timestamp", ascending=False), use_container_width=True, hide_index=True)
 
+    render_chatbot(project, dataset)
+
     st.markdown(
         '<div class="footer-note">Projet Cloud and Advanced Analytics · M5Stack Core2 · BigQuery · OpenWeatherMap · Streamlit · IA vocale</div>',
         unsafe_allow_html=True,
@@ -1876,4 +3037,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

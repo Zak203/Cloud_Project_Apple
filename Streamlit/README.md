@@ -12,7 +12,7 @@ L’interface met en scène les données BigQuery comme une vraie application we
 | Historique intérieur | Courbes température/humidité et timeline de mouvement |
 | Intérieur contre extérieur | Comparaison entre maison et météo de Genève |
 | Prévisions | Vrais jours calendaires basés sur la date courante |
-| Assistant | Exemples de questions vocales possibles |
+| Assistant | Chat IA connecté à BigQuery pour questions et recommandations |
 
 ## Données BigQuery
 
@@ -60,3 +60,23 @@ project_id = "cloud-weather-monitor-project"
 ```
 
 Ne jamais commit les clés Google Cloud, mots de passe WiFi ou secrets API.
+
+## Chatbot IA
+
+Le bouton flottant en bas à droite ouvre un assistant ChatGPT connecté à BigQuery.
+Il génère uniquement des requêtes `SELECT` sur les tables du projet, les exécute,
+puis reformule la réponse en français.
+
+Ajouter une clé OpenAI dans `.streamlit/secrets.toml` ou en variable d'environnement :
+
+```toml
+openai_api_key = "sk-..."
+openai_model = "gpt-4.1-mini"
+```
+
+Exemples de questions :
+
+- Quelle pièce était la plus humide hier ?
+- Est-ce qu'il y a eu du mouvement dans le salon aujourd'hui ?
+- Quelle pièce dois-je aérer en priorité ?
+- Est-ce que je dois prendre un parapluie demain ?
