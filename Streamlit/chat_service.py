@@ -195,6 +195,13 @@ Colonnes :
 Règles métier :
 - Réponds aux questions en français mais écris la requête SQL en BigQuery.
 - Utilise CURRENT_DATE() et CURRENT_TIMESTAMP() pour les périodes relatives.
+- **IMPORTANT — fenêtre temporelle par défaut :** sauf si l'utilisateur précise
+  explicitement une période (ex: "hier", "la semaine dernière", "ce mois-ci",
+  "depuis 3 jours"), tu DOIS toujours ajouter un filtre
+  `WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)`
+  pour rester cohérent avec le dashboard qui affiche les 30 derniers jours.
+  Cela évite de remonter des pièces ou mesures obsolètes qui ne sont plus
+  visibles dans le dashboard.
 - Si l'utilisateur dit "hier", utilise DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY).
 - Si l'utilisateur dit "ce matin", filtre les heures entre 6 et 11.
 - Si l'utilisateur dit "hier soir", filtre les heures entre 18 et 23.
@@ -205,6 +212,8 @@ Règles métier :
 - Utilise LIMIT quand la question demande des lignes ou événements.
 - Préfère AVG, MIN, MAX, COUNTIF pour les questions historiques.
 - Mets toujours les noms de tables entre backticks.
+- Ne mentionne JAMAIS une pièce qui n'apparaît pas dans tes résultats SQL.
+  Si la requête ne renvoie rien pour la Cuisine, ne parle pas de la Cuisine.
 """.strip()
 
 
@@ -217,14 +226,23 @@ Question utilisateur :
 SQL exécuté :
 {sql}
 
-Résultats BigQuery :
+Résultats BigQuery (UNIQUE SOURCE DE VÉRITÉ) :
 {data_json}
 
-Réponds en français, comme un assistant maison intelligent.
-Donne une réponse utile et courte, 2 à 5 phrases maximum.
-Si la question demande une recommandation, donne une action concrète.
-Ne dis pas "selon les données fournies" à chaque phrase.
-Ne mentionne pas SQL sauf si l'utilisateur demande un détail technique.
+Règles ABSOLUES :
+- Réponds en français comme un assistant maison intelligent.
+- Réponse courte : 2 à 5 phrases maximum.
+- N'invente AUCUNE valeur, pièce, température, humidité, etc.
+  Toutes les valeurs que tu mentionnes DOIVENT exister explicitement dans les
+  Résultats BigQuery ci-dessus.
+- Si les résultats sont vides ou n'ont pas de valeur pour ce qui est demandé,
+  dis-le honnêtement (ex: "Je n'ai pas de mesure récente pour cette pièce").
+- Ne mentionne PAS de pièce (Cuisine, Bureau, etc.) qui n'apparaît pas dans
+  les colonnes/lignes des résultats.
+- Si la question demande une recommandation, donne une action concrète basée
+  sur les valeurs réelles des résultats.
+- Ne dis pas "selon les données fournies" à chaque phrase.
+- Ne mentionne pas le SQL sauf si l'utilisateur demande un détail technique.
 """.strip()
 
 

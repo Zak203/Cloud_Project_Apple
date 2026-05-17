@@ -70,15 +70,77 @@ html, body, .stApp {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* ════════════════════ FOND ANIMÉ (mesh subtil) ════════════════════ */
+/* ════════════════════ FOND ANIMÉ ════════════════════ */
+/* Base : dégradé doux statique (les orbes animés sont en overlay) */
 .stApp {
     background:
-        radial-gradient(circle at 18% 12%, rgba(13, 148, 136, 0.10) 0%, transparent 42%),
-        radial-gradient(circle at 88% 8%, rgba(248, 189, 69, 0.12) 0%, transparent 45%),
-        radial-gradient(circle at 78% 92%, rgba(20, 184, 166, 0.12) 0%, transparent 48%),
-        radial-gradient(circle at 5% 70%, rgba(94, 234, 212, 0.08) 0%, transparent 45%),
-        linear-gradient(180deg, #fbfdfc 0%, #f4f8f6 60%, #eef5f2 100%) !important;
+        linear-gradient(180deg, #fbfdfc 0%, #f4f8f6 50%, #eef5f2 100%) !important;
 }
+
+/* Overlay animé global — fixed derrière tout, n'attrape pas les clics */
+.app-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.app-bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.55;
+    will-change: transform;
+}
+.app-bg-orb-1 {
+    width: 520px; height: 520px;
+    background: radial-gradient(circle, #14b8a6 0%, transparent 70%);
+    top: -120px; left: -120px;
+    animation: orbDrift1 22s ease-in-out infinite;
+}
+.app-bg-orb-2 {
+    width: 620px; height: 620px;
+    background: radial-gradient(circle, #fbbf24 0%, transparent 70%);
+    top: 40%; right: -180px;
+    animation: orbDrift2 28s ease-in-out infinite;
+    opacity: 0.40;
+}
+.app-bg-orb-3 {
+    width: 560px; height: 560px;
+    background: radial-gradient(circle, #5eead4 0%, transparent 70%);
+    bottom: -160px; left: 30%;
+    animation: orbDrift3 32s ease-in-out infinite;
+    opacity: 0.45;
+}
+@keyframes orbDrift1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33%      { transform: translate(80px, 60px) scale(1.10); }
+    66%      { transform: translate(40px, 120px) scale(0.95); }
+}
+@keyframes orbDrift2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50%      { transform: translate(-120px, -80px) scale(1.12); }
+}
+@keyframes orbDrift3 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33%      { transform: translate(-60px, -80px) scale(1.08); }
+    66%      { transform: translate(80px, -40px) scale(1.04); }
+}
+
+/* Grille néon subtile en arrière-plan (texture tech) */
+.app-bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(13, 148, 136, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(13, 148, 136, 0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+}
+
+/* Le contenu doit passer au-dessus du fond animé */
+.block-container { position: relative; z-index: 1; }
 
 header[data-testid="stHeader"],
 footer,
@@ -220,10 +282,81 @@ div[data-baseweb="select"] * {
     border-color: var(--ink);
 }
 
-/* Marker invisible (utilisé pour styler le row de contrôles via sibling) */
-.controls-marker { height: 0; padding: 0; margin: 0; visibility: hidden; overflow: hidden; }
+/* ════════════ FILTER BAR (command bar style) ════════════ */
+.controls-marker, .filterbar-marker { height: 0; padding: 0; margin: 0; visibility: hidden; overflow: hidden; }
 .room-pills-marker { height: 0; padding: 0; margin: 0; visibility: hidden; overflow: hidden; }
 .refresh-slot { height: 0; padding: 0; margin: 0; visibility: hidden; }
+
+/* Container : pill horizontal slim avec glass effect */
+[data-testid="element-container"]:has(.filterbar-marker) + [data-testid="stHorizontalBlock"] {
+    margin: 8px 0 24px !important;
+    padding: 6px 10px !important;
+    background: rgba(255, 255, 255, 0.55) !important;
+    border: 1px solid rgba(13, 148, 136, 0.12) !important;
+    border-radius: 14px !important;
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
+    gap: 8px !important;
+    align-items: center !important;
+}
+
+/* Badge FILTRES à gauche */
+.filterbar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.18) 0%, rgba(15, 118, 110, 0.12) 100%);
+    border: 1px solid rgba(13, 148, 136, 0.30);
+    border-radius: 8px;
+    color: #0d9488;
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.10em;
+    height: 34px;
+    white-space: nowrap;
+}
+
+/* Selectboxes DANS la filter bar : encore plus slim, sans bord */
+[data-testid="element-container"]:has(.filterbar-marker) + [data-testid="stHorizontalBlock"] div[data-baseweb="select"] > div {
+    background: transparent !important;
+    border: 0 !important;
+    border-left: 1px solid rgba(15, 23, 42, 0.10) !important;
+    border-radius: 0 !important;
+    min-height: 34px !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+[data-testid="element-container"]:has(.filterbar-marker) + [data-testid="stHorizontalBlock"] div[data-baseweb="select"] > div:hover {
+    background: rgba(13, 148, 136, 0.05) !important;
+}
+[data-testid="element-container"]:has(.filterbar-marker) + [data-testid="stHorizontalBlock"] div[data-baseweb="select"]:focus-within > div {
+    background: rgba(13, 148, 136, 0.06) !important;
+    border-left: 1px solid #0d9488 !important;
+    box-shadow: none !important;
+}
+
+/* Refresh button dans la filter bar : icône circle teal subtile */
+[data-testid="element-container"]:has(.filterbar-marker) + [data-testid="stHorizontalBlock"] button[title*="Rafraîchir"] {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--muted) !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+    font-size: 1.1rem !important;
+    box-shadow: none !important;
+}
+[data-testid="element-container"]:has(.filterbar-marker) + [data-testid="stHorizontalBlock"] button[title*="Rafraîchir"]:hover {
+    background: rgba(13, 148, 136, 0.10) !important;
+    color: #0d9488 !important;
+    border-color: #0d9488 !important;
+    transform: rotate(180deg);
+    transition: all 0.3s ease;
+}
 
 /* ── Bouton REFRESH (icône discrète, ronde) ───────────────── */
 button[kind="secondary"][data-testid="stBaseButton-secondary"][aria-label*="Rafraîchir"],
@@ -288,15 +421,125 @@ button[data-testid="stBaseButton-secondary"]:has-text("↻") {
     color: #ffffff !important;
 }
 
-/* Row de contrôles : ciblage permissif (Streamlit wrap les éléments) */
+/* Row de contrôles : transparent, slim, presque invisible */
 [data-testid="element-container"]:has(.controls-marker) + [data-testid="stHorizontalBlock"],
 [data-testid="element-container"]:has(.controls-marker) + div [data-testid="stHorizontalBlock"]:first-child {
-    margin: 14px 0 22px !important;
-    padding: 18px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: var(--radius) !important;
+    margin: 6px 0 18px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Selectbox : quasi-transparente, juste un bord teal subtile */
+div[data-baseweb="select"] > div {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border: 1px solid rgba(13, 148, 136, 0.20) !important;
+    border-radius: 10px !important;
+    min-height: 38px !important;
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    box-shadow: none !important;
+    transition: all 0.18s ease;
+}
+div[data-baseweb="select"] > div:hover {
+    background: rgba(255, 255, 255, 0.32) !important;
+    border-color: rgba(13, 148, 136, 0.50) !important;
+}
+div[data-baseweb="select"]:focus-within > div {
+    border-color: #0d9488 !important;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12) !important;
+}
+
+/* Texte sélectionné dans la selectbox */
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] [data-testid="stSelectbox"] span {
+    color: #0a1a1f !important;
+    font-weight: 700 !important;
+}
+
+/* ════════════ DROPDOWN SELECTBOX — fond blanc forcé NUCLÉAIRE ════════════ */
+/* 1) Tous les wrappers BaseWeb du popover passent en transparent */
+[data-baseweb="layer"] > div,
+[data-baseweb="popover"],
+[data-baseweb="popover"] > div,
+[data-baseweb="popover"] > div > div,
+[data-baseweb="popover"] [role="presentation"] {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+/* 2) Le menu (la liste) lui-même : carte blanche propre */
+[data-baseweb="popover"] [role="listbox"],
+[data-baseweb="popover"] ul[role="listbox"],
+[data-baseweb="popover"] [data-baseweb="menu"],
+[data-baseweb="popover"] [data-baseweb="select-dropdown"],
+[data-baseweb="popover"] [role="presentation"] > div:not(:empty),
+ul[role="listbox"],
+[data-baseweb="menu"] {
     background: #ffffff !important;
-    box-shadow: var(--shadow-sm) !important;
+    background-color: #ffffff !important;
+    border: 1px solid rgba(13, 148, 136, 0.20) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+    padding: 4px !important;
+    overflow: hidden !important;
+}
+/* 3) Chaque option */
+ul[role="listbox"] li,
+[data-baseweb="popover"] li,
+[data-baseweb="menu"] li,
+li[role="option"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: #0a1a1f !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+}
+ul[role="listbox"] li:hover,
+li[role="option"]:hover,
+li[aria-selected="true"] {
+    background: rgba(13, 148, 136, 0.10) !important;
+    background-color: rgba(13, 148, 136, 0.10) !important;
+    color: #0a1a1f !important;
+}
+li[role="option"] * {
+    color: inherit !important;
+    background: transparent !important;
+}
+
+/* Label "Période observée" / "Pièce" : plus discret */
+[data-testid="stWidgetLabel"], .stSelectbox label {
+    color: var(--muted) !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px !important;
+}
+
+/* Bouton refresh : transparent aussi (au lieu du carré teal) */
+button[title*="Rafraîchir"], button[title*="rafraîchir"] {
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--muted) !important;
+    border: 1px solid rgba(13, 148, 136, 0.20) !important;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    transition: all 0.3s ease;
+}
+button[title*="Rafraîchir"]:hover {
+    background: rgba(13, 148, 136, 0.12) !important;
+    color: #0d9488 !important;
+    transform: rotate(180deg);
 }
 
 /* ════════════ ANIMATIONS GÉNÉRALES (rendu pro) ════════════ */
@@ -386,15 +629,87 @@ button[data-testid="stBaseButton-secondary"]:has-text("↻") {
     background-clip: content-box;
 }
 
-/* Plotly : conteneur avec ombre douce */
+/* ════════════ PLOTLY — Style LED / néon ════════════ */
+@keyframes chartReveal {
+    0%   { opacity: 0; transform: translateY(14px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes scanLine {
+    0%   { transform: translateX(-100%); opacity: 0; }
+    20%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+}
+@keyframes ledPulse {
+    0%, 100% { box-shadow: 0 8px 30px rgba(13, 148, 136, 0.08),
+                           0 0 0 1px rgba(13, 148, 136, 0.06) inset; }
+    50%      { box-shadow: 0 8px 30px rgba(13, 148, 136, 0.16),
+                           0 0 0 1px rgba(13, 148, 136, 0.12) inset; }
+}
+
 [data-testid="stPlotlyChart"] {
-    background: rgba(255, 255, 255, 0.86);
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    border-radius: 16px;
-    padding: 10px;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
-    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: 0.1s;
+    position: relative;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0;
+    padding: 16px 4px 4px;
+    overflow: hidden;
+    box-shadow: none !important;
+    animation: chartReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Bordure animée néon en haut de chaque graphe */
+[data-testid="stPlotlyChart"]::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(13, 148, 136, 0) 5%,
+        #14b8a6 20%, #5eead4 50%, #14b8a6 80%,
+        rgba(13, 148, 136, 0) 95%,
+        transparent 100%);
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Ligne de scan qui traverse le graphe pour effet "LIVE" */
+[data-testid="stPlotlyChart"]::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 80px;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(20, 184, 166, 0.04) 40%,
+        rgba(94, 234, 212, 0.10) 50%,
+        rgba(20, 184, 166, 0.04) 60%,
+        transparent 100%);
+    pointer-events: none;
+    animation: scanLine 6s ease-in-out infinite;
+    z-index: 1;
+}
+
+/* Le SVG Plotly doit être au-dessus du scan */
+[data-testid="stPlotlyChart"] .main-svg {
+    position: relative;
+    z-index: 3;
+    background: transparent !important;
+}
+[data-testid="stPlotlyChart"] .plot-container .svg-container .bg {
+    fill: transparent !important;
+}
+
+/* Tooltip Plotly : look LED dark */
+[data-testid="stPlotlyChart"] .hoverlayer .hovertext > rect {
+    fill: rgba(10, 26, 31, 0.92) !important;
+    stroke: rgba(13, 148, 136, 0.4) !important;
+    stroke-width: 1px !important;
+    rx: 8px;
+}
+[data-testid="stPlotlyChart"] .hoverlayer .hovertext text {
+    fill: #ffffff !important;
 }
 
 /* Selectbox + inputs : transitions douces */
@@ -414,15 +729,804 @@ div[data-baseweb="select"] > div:hover {
     box-shadow: 0 12px 36px rgba(15, 23, 42, 0.10);
 }
 
+/* ══════════════ WEATHER ADVISOR — robot agent flottant ══════════════ */
+@keyframes robotFloat {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50%      { transform: translateY(-10px) rotate(1deg); }
+}
+@keyframes robotShadow {
+    0%, 100% { transform: scaleX(1); opacity: 0.4; }
+    50%      { transform: scaleX(0.78); opacity: 0.18; }
+}
+@keyframes antennaPulse {
+    0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px #fbbf24); }
+    50%      { opacity: 0.55; filter: drop-shadow(0 0 16px #fbbf24); }
+}
+@keyframes robotBlink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95%           { transform: scaleY(0.05); }
+}
+@keyframes bubbleIn {
+    0%   { opacity: 0; transform: translateX(-20px) scale(0.96); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes tipFade {
+    0%   { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+.advisor-card {
+    display: flex;
+    gap: 28px;
+    align-items: stretch;
+    margin: 8px 0 24px;
+    padding: 28px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(240, 253, 250, 0.55) 100%);
+    border: 1px solid rgba(13, 148, 136, 0.18);
+    border-radius: 22px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position: relative;
+    overflow: hidden;
+}
+.advisor-card::before {
+    content: "";
+    position: absolute;
+    top: -80px; right: -60px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(13, 148, 136, 0.10) 0%, transparent 70%);
+    pointer-events: none;
+    border-radius: 50%;
+}
+
+/* ── Le robot ── */
+.advisor-left {
+    flex: 0 0 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+}
+.advisor-robot {
+    position: relative;
+    width: 140px;
+    height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.robot-svg {
+    width: 130px;
+    height: 165px;
+    filter: drop-shadow(0 12px 28px rgba(13, 148, 136, 0.32));
+    animation: robotFloat 3.6s ease-in-out infinite;
+}
+.robot-antenna-light {
+    transform-origin: center;
+    animation: antennaPulse 1.4s ease-in-out infinite;
+}
+.robot-eye {
+    transform-origin: center;
+    animation: robotBlink 4s ease-in-out infinite;
+}
+.robot-eye:nth-of-type(2) { animation-delay: 0.1s; }
+.robot-shadow {
+    position: absolute;
+    bottom: 6px;
+    width: 90px;
+    height: 16px;
+    background: radial-gradient(ellipse, rgba(15, 23, 42, 0.35) 0%, transparent 70%);
+    border-radius: 50%;
+    transform-origin: center;
+    animation: robotShadow 3.6s ease-in-out infinite;
+}
+
+/* ── Bulle de dialogue ── */
+.advisor-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+}
+
+.advisor-bubble {
+    position: relative;
+    padding: 18px 22px;
+    background: #ffffff;
+    border: 1.5px solid rgba(13, 148, 136, 0.22);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    animation: bubbleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+.advisor-bubble-arrow {
+    position: absolute;
+    left: -10px;
+    top: 30px;
+    width: 18px;
+    height: 18px;
+    background: #ffffff;
+    border-left: 1.5px solid rgba(13, 148, 136, 0.22);
+    border-bottom: 1.5px solid rgba(13, 148, 136, 0.22);
+    transform: rotate(45deg);
+}
+
+.advisor-meta {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+.advisor-temp {
+    color: #0d9488;
+    font-weight: 900;
+    font-size: 0.96rem;
+}
+.advisor-desc {
+    color: var(--muted);
+    margin-left: 4px;
+}
+
+.advisor-main {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+.advisor-main-icon {
+    font-size: 2.4rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.advisor-main-title {
+    color: #0a1a1f;
+    font-size: 1.15rem;
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 4px;
+}
+.advisor-main-text {
+    color: var(--soft-ink);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    font-weight: 600;
+}
+
+/* ── Liste des tips secondaires ── */
+.advisor-tips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+.advisor-tip {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 12px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: tipFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.advisor-tip:nth-child(1) { animation-delay: 0.4s; }
+.advisor-tip:nth-child(2) { animation-delay: 0.5s; }
+.advisor-tip:nth-child(3) { animation-delay: 0.6s; }
+.advisor-tip-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.advisor-tip-title {
+    color: #0d9488;
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 3px;
+}
+.advisor-tip-text {
+    color: var(--soft-ink);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    font-weight: 600;
+}
+
+/* Responsive : le robot passe au-dessus sur mobile */
+@media (max-width: 760px) {
+    .advisor-card { flex-direction: column; gap: 18px; padding: 20px; }
+    .advisor-left { flex: 0 0 auto; }
+    .advisor-bubble-arrow { display: none; }
+    .advisor-tips { grid-template-columns: 1fr; }
+}
+
+/* ══════════════ TOP ROOM QUIP CARD (pièce préférée + blague) ══════════════ */
+@keyframes quipFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+}
+
+.top-room-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 16px 0 22px;
+    padding: 22px 28px;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.10) 0%, rgba(248, 189, 69, 0.10) 100%);
+    border: 1px solid rgba(13, 148, 136, 0.18);
+    border-left: 5px solid #0d9488;
+    border-radius: 18px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.top-room-card::before {
+    content: "";
+    position: absolute;
+    top: -60px; right: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(13, 148, 136, 0.20) 0%, transparent 70%);
+    pointer-events: none;
+    border-radius: 50%;
+}
+.top-room-icon {
+    font-size: 3.8rem;
+    line-height: 1;
+    flex-shrink: 0;
+    filter: drop-shadow(0 6px 18px rgba(13, 148, 136, 0.25));
+    animation: quipFloat 3s ease-in-out infinite;
+}
+.top-room-info { flex: 1; position: relative; z-index: 1; }
+.top-room-eyebrow {
+    color: #0d9488;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+}
+.top-room-title {
+    margin: 6px 0 6px;
+    color: #0a1a1f;
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+}
+.top-room-text {
+    color: var(--soft-ink);
+    font-size: 0.96rem;
+    font-weight: 600;
+    line-height: 1.5;
+    max-width: 720px;
+}
+.top-room-meta {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* ══════════════ PAGE TRANSITION SPINNER ══════════════ */
+@keyframes ptOverlayOut {
+    0%, 75%   { opacity: 1; visibility: visible; pointer-events: all; }
+    100%      { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@keyframes ptIconRoll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-66.6%); }
+}
+@keyframes ptCardPop {
+    0%   { transform: scale(0.85); opacity: 0; }
+    50%  { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.page-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 30% 40%, rgba(13, 148, 136, 0.18), transparent 60%),
+        rgba(248, 250, 250, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: ptOverlayOut 1.2s ease-out forwards;
+}
+.page-transition-card {
+    padding: 28px 36px;
+    background: #ffffff;
+    border-radius: 22px;
+    border: 1px solid rgba(13, 148, 136, 0.16);
+    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.20);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: ptCardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.pt-icons {
+    width: 130px;
+    height: 70px;
+    overflow: hidden;
+    position: relative;
+    mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
+}
+.pt-icons span {
+    display: inline-block;
+    width: 60px;
+    font-size: 2.6rem;
+    line-height: 70px;
+    text-align: center;
+    flex-shrink: 0;
+}
+.pt-icons {
+    display: flex;
+    animation: ptIconRoll 1.0s linear infinite;
+    width: 540px !important;
+}
+.pt-text {
+    color: #0d9488;
+    font-size: 0.86rem;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    position: relative;
+}
+.pt-text::after {
+    content: "...";
+    display: inline-block;
+    margin-left: 4px;
+    animation: ptDots 1.2s steps(4, end) infinite;
+    overflow: hidden;
+    width: 0;
+    vertical-align: bottom;
+}
+@keyframes ptDots {
+    0%   { width: 0; }
+    100% { width: 1em; }
+}
+
+/* ══════════════ ROOM DETAIL — scène par pièce ══════════════ */
+@keyframes timeWarpIn {
+    0%   { opacity: 0; transform: scale(1.15) translateZ(0); filter: blur(20px) saturate(1.4); }
+    40%  { opacity: 0.6; filter: blur(8px) saturate(1.2); }
+    100% { opacity: 1; transform: scale(1) translateZ(0); filter: blur(0) saturate(1); }
+}
+@keyframes warpContentFade {
+    0%   { opacity: 0; transform: translateY(30px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes bgFloat {
+    0%, 100% { background-position: 0% 50%, 100% 50%; }
+    50%      { background-position: 100% 50%, 0% 50%; }
+}
+
+.room-detail-scene {
+    position: relative;
+    min-height: 260px;
+    border-radius: 28px;
+    overflow: hidden;
+    margin: 8px 0 18px;
+    background-size: 200% 200%;
+    animation:
+        timeWarpIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both,
+        bgFloat 16s ease-in-out infinite;
+}
+
+/* Overlay glass au-dessus du gradient pour rendre le texte lisible */
+.room-detail-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 80% 20%, rgba(255,255,255,0.40) 0%, transparent 50%),
+        linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.18) 100%);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+.room-detail-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 40px 44px;
+    animation: warpContentFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.room-detail-icon {
+    font-size: 5.5rem;
+    line-height: 1;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.18));
+    animation: warpContentFade 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s both;
+}
+
+.room-detail-info { flex: 1; }
+
+.room-detail-eyebrow {
+    color: rgba(15, 23, 42, 0.70);
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-shadow: 0 1px 2px rgba(255,255,255,0.4);
+}
+
+.room-detail-title {
+    margin: 6px 0 14px;
+    color: #0a1a1f;
+    font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 6px rgba(255,255,255,0.5);
+}
+
+.room-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.room-detail-chip {
+    padding: 7px 13px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    border-radius: 999px;
+    color: #0a1a1f;
+    font-size: 0.78rem;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+/* Stack des recommandations */
+.reco-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 16px;
+}
+.reco-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(13, 148, 136, 0.18);
+    border-left: 4px solid #0d9488;
+    border-radius: 12px;
+    animation: warpContentFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.reco-row:nth-child(2) { animation-delay: 0.05s; }
+.reco-row:nth-child(3) { animation-delay: 0.10s; }
+.reco-row:nth-child(4) { animation-delay: 0.15s; }
+.reco-row-label {
+    flex-shrink: 0;
+    color: #0d9488;
+    font-weight: 900;
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    min-width: 110px;
+}
+.reco-row-text {
+    color: var(--soft-ink);
+    font-weight: 600;
+    line-height: 1.5;
+    font-size: 0.95rem;
+}
+
+/* Carte room cliquable : curseur + plus grande */
+.room-card-clickable {
+    cursor: pointer;
+    position: relative;
+}
+.room-card-big {
+    min-height: 360px !important;
+    padding: 28px 26px !important;
+    border-width: 2px !important;
+}
+.room-card-big .room-name {
+    font-size: 1.5rem !important;
+    margin-bottom: 4px;
+}
+.room-card-big .room-score {
+    font-size: 2.4rem !important;
+}
+.room-card-big .room-metrics {
+    font-size: 0.95rem !important;
+    margin: 12px 0 14px;
+}
+.room-card-big .progress {
+    height: 10px;
+    margin: 22px 0 14px;
+}
+.room-card-big .room-reco {
+    padding: 14px 16px;
+}
+.room-card-big .reco-item {
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+/* CTA "Ouvrir <pièce> →" sous chaque card de pièce — style pill teal premium */
+.room-open-marker { height: 0; padding: 0; margin: 0; }
+[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] [data-testid="stButton"] button[kind="primary"],
+[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] button[data-testid="stBaseButton-primary"] {
+    margin-top: -8px !important;
+    width: 100% !important;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 8px 22px rgba(15, 118, 110, 0.28) !important;
+    font-weight: 800 !important;
+    font-size: 0.92rem !important;
+    letter-spacing: 0.01em !important;
+    padding: 12px 18px !important;
+    min-height: 44px !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+}
+[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] [data-testid="stButton"] button[kind="primary"]:hover,
+[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] button[data-testid="stBaseButton-primary"]:hover {
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 30px rgba(15, 118, 110, 0.36) !important;
+}
+
+/* ══════════════ PAGE-HERO (titre de page) ══════════════ */
+.page-hero {
+    margin: 22px 0 18px;
+    padding: 28px 32px;
+    background: linear-gradient(135deg, rgba(13,148,136,0.08) 0%, rgba(248,189,69,0.05) 100%);
+    border: 1px solid rgba(13, 148, 136, 0.12);
+    border-radius: 18px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.page-hero::before {
+    content: "";
+    position: absolute;
+    top: -50px; right: -30px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(13,148,136,0.18) 0%, transparent 70%);
+    pointer-events: none;
+}
+.page-hero-eyebrow {
+    color: #0d9488;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 0.74rem;
+    font-weight: 900;
+}
+.page-hero-title {
+    margin: 6px 0 8px;
+    color: #0a1a1f;
+    font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+}
+.page-hero-text {
+    color: var(--soft-ink);
+    font-size: 0.96rem;
+    font-weight: 600;
+    max-width: 720px;
+    line-height: 1.5;
+}
+
+/* ══════════════ TOP NAV (Linear/Stripe style — pro corporate) ══════════════ */
+.topnav {
+    margin: 0 0 6px;
+    padding: 0;
+    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Brand (logo + nom de l'entreprise) ── */
+.topnav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none !important;
+    color: inherit !important;
+    transition: opacity 0.18s ease;
+    padding: 4px 6px;
+}
+.topnav-brand:hover { opacity: 0.85; }
+
+.topnav-logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(15, 118, 110, 0.32);
+}
+.topnav-logo svg { width: 30px; height: 30px; }
+
+.topnav-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+}
+.topnav-brand-name {
+    color: #0a1a1f;
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: 0.10em;
+    line-height: 1.1;
+}
+.topnav-brand-sub {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+/* ── Nav links (text only, underline actif) ── */
+.topnav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.navlink {
+    position: relative;
+    padding: 9px 16px;
+    text-decoration: none !important;
+    color: var(--muted) !important;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-radius: 8px;
+    transition: color 0.18s ease, background 0.18s ease;
+}
+.navlink:hover {
+    color: #0a1a1f !important;
+    background: rgba(15, 23, 42, 0.04);
+}
+
+/* Indicateur actif : barre teal sous le lien + texte teal */
+.navlink-active {
+    color: #0d9488 !important;
+    background: transparent !important;
+}
+.navlink-active::after {
+    content: "";
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #0d9488 0%, #14b8a6 100%);
+    border-radius: 2px 2px 0 0;
+}
+.navlink-active:hover {
+    color: #115e59 !important;
+    background: transparent !important;
+}
+
+/* Responsive : nav passe en sous-ligne sur mobile */
+@media (max-width: 760px) {
+    .topnav-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+    .topnav-links { width: 100%; justify-content: space-between; gap: 2px; }
+    .navlink { padding: 8px 10px; font-size: 0.78rem; }
+}
+
+/* ── Nav texte avec underline (style Linear / Stripe) ── */
+/* Sélecteur GLOBAL : tous les boutons natifs Streamlit type secondary/primary
+   prennent le look "text link". Les exceptions (chat send, refresh) sont overridées
+   plus loin avec une spécificité plus haute. */
+
+button[data-testid="stBaseButton-secondary"],
+.stButton button[kind="secondary"] {
+    background: transparent !important;
+    color: var(--muted) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-weight: 700 !important;
+    font-size: 0.92rem !important;
+    padding: 12px 10px !important;
+    min-height: 42px !important;
+    transition: color 0.18s ease, background 0.18s ease !important;
+    margin: 0 !important;
+}
+button[data-testid="stBaseButton-secondary"]:hover,
+.stButton button[kind="secondary"]:hover {
+    color: #0a1a1f !important;
+    background: rgba(15, 23, 42, 0.03) !important;
+    transform: none !important;
+}
+
+/* Bouton actif (primary) : teal + underline */
+button[data-testid="stBaseButton-primary"],
+.stButton button[kind="primary"] {
+    background: transparent !important;
+    color: #0d9488 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: inset 0 -3px 0 0 #0d9488 !important;
+    font-weight: 800 !important;
+    font-size: 0.92rem !important;
+    padding: 12px 10px !important;
+    min-height: 42px !important;
+    transition: color 0.18s ease, background 0.18s ease !important;
+    margin: 0 !important;
+}
+button[data-testid="stBaseButton-primary"]:hover,
+.stButton button[kind="primary"]:hover {
+    background: rgba(13, 148, 136, 0.05) !important;
+    color: #115e59 !important;
+    box-shadow: inset 0 -3px 0 0 #115e59 !important;
+    transform: none !important;
+}
+
+/* Container de la nav row : juste une border-bottom subtile */
+.topnav-tabs-marker { height: 0; padding: 0; margin: 0; visibility: hidden; }
+.topnav-tabs-marker + div [data-testid="stHorizontalBlock"],
+.topnav ~ div [data-testid="stHorizontalBlock"]:first-of-type {
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+/* ── OVERRIDE : bouton SEND du chat reste en pill teal ── */
+[data-baseweb="popover"] button[data-testid="stBaseButton-primary"],
+[data-baseweb="popover"] .stButton button[kind="primary"],
+[data-baseweb="popover"] [data-testid="stForm"] button {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25) !important;
+    font-weight: 800 !important;
+    font-size: 0.88rem !important;
+    padding: 10px 18px !important;
+    min-height: 40px !important;
+}
+[data-baseweb="popover"] button[data-testid="stBaseButton-primary"]:hover,
+[data-baseweb="popover"] [data-testid="stForm"] button:hover {
+    transform: translateY(-1px) !important;
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 18px rgba(15, 118, 110, 0.32) !important;
+}
+
 .hero {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.88fr);
     min-height: 420px;
-    overflow: hidden;
-    border-bottom: 1px solid var(--line);
-    background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 0 24px;
+    /* Subtil halo radial centré pour donner du volume sans box */
+    box-shadow: none;
 }
+/* Halo radial doux derrière le hero (vie sans contour rigide) */
+.hero::before {
+    content: "";
+    position: absolute;
+    inset: -10% -5% -10% -5%;
+    background: radial-gradient(ellipse at 30% 50%, rgba(13, 148, 136, 0.10) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 60%, rgba(248, 189, 69, 0.10) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(40px);
+}
+.hero > * { position: relative; z-index: 1; }
 
 .hero-copy {
     padding: 48px;
@@ -480,8 +1584,25 @@ div[data-baseweb="select"] > div:hover {
     position: relative;
     min-height: 420px;
     overflow: hidden;
-    border-left: 1px solid var(--line);
-    background: linear-gradient(180deg, #bae6fd 0%, #fef3c7 62%, #dcfce7 100%);
+    border: 0;
+    border-radius: 28px;
+    margin: 0 0 0 8px;
+    background: linear-gradient(180deg, rgba(186,230,253,0.65) 0%, rgba(254,243,199,0.55) 62%, rgba(220,252,231,0.65) 100%);
+    /* Estompe seulement les bords externes pour fondre dans le fond animé */
+    -webkit-mask-image: radial-gradient(ellipse 95% 92% at center,
+        black 78%,
+        transparent 100%);
+    mask-image: radial-gradient(ellipse 95% 92% at center,
+        black 78%,
+        transparent 100%);
+}
+
+/* Variante "scene seule" pour la page Météo : pleine largeur, plus haute */
+.scene-solo {
+    margin: 8px 0 22px !important;
+    min-height: 480px;
+    border-radius: 32px;
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .scene-rain {
@@ -707,14 +1828,23 @@ div[data-baseweb="select"] > div:hover {
     font-weight: 500;
 }
 
-.verdict {
-    border-left: 6px solid var(--teal);
-    background: linear-gradient(to right, rgba(13, 148, 136, 0.05), transparent);
+/* Verdict : bord gauche coloré selon le niveau de confort */
+.grid-card.verdict {
+    border-left: 6px solid var(--teal) !important;
+    background: linear-gradient(to right, rgba(13, 148, 136, 0.06), rgba(255,255,255,0.92)) !important;
 }
-
-.verdict.good { border-left-color: var(--green); background: linear-gradient(to right, rgba(22, 163, 74, 0.05), transparent); }
-.verdict.warn { border-left-color: var(--amber); background: linear-gradient(to right, rgba(217, 119, 6, 0.05), transparent); }
-.verdict.bad { border-left-color: var(--red); background: linear-gradient(to right, rgba(220, 38, 38, 0.05), transparent); }
+.grid-card.verdict.good {
+    border-left: 6px solid #16824c !important;
+    background: linear-gradient(to right, rgba(22, 130, 76, 0.10), rgba(255,255,255,0.92)) !important;
+}
+.grid-card.verdict.warn {
+    border-left: 6px solid #c97913 !important;
+    background: linear-gradient(to right, rgba(201, 121, 19, 0.10), rgba(255,255,255,0.92)) !important;
+}
+.grid-card.verdict.bad {
+    border-left: 6px solid #c24135 !important;
+    background: linear-gradient(to right, rgba(194, 65, 53, 0.10), rgba(255,255,255,0.92)) !important;
+}
 
 .verdict-title {
     color: var(--ink);
@@ -837,12 +1967,20 @@ div[data-baseweb="select"] > div:hover {
     font-weight: 900;
     letter-spacing: -0.02em;
 }
+.room-score-good { color: #16824c; }
+.room-score-warn { color: #c97913; }
+.room-score-bad  { color: #c24135; }
+
+/* Bord gauche coloré selon le tone */
+.room-card-good { border-left: 4px solid #16824c !important; }
+.room-card-warn { border-left: 4px solid #c97913 !important; }
+.room-card-bad  { border-left: 4px solid #c24135 !important; }
 
 .progress {
     height: 8px;
-    margin: 20px 0 16px;
+    margin: 18px 0 12px;
     border-radius: 999px;
-    background: var(--line);
+    background: rgba(15, 23, 42, 0.06);
     overflow: hidden;
 }
 
@@ -851,6 +1989,51 @@ div[data-baseweb="select"] > div:hover {
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, var(--teal), var(--green));
+}
+
+/* Métriques en ligne (temp / hum / mouvement) */
+.room-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink) !important;
+    margin: 6px 0 12px;
+}
+
+/* Bloc recommandation au bas de la carte */
+.room-reco {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: rgba(13, 148, 136, 0.05);
+    border: 1px solid rgba(13, 148, 136, 0.15);
+    border-radius: 10px;
+}
+.room-reco.reco-ok {
+    background: rgba(22, 130, 76, 0.06);
+    border-color: rgba(22, 130, 76, 0.18);
+}
+.reco-title {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+}
+.room-reco.reco-ok .reco-title { color: #16824c; }
+.reco-item {
+    font-size: 0.82rem;
+    color: var(--soft-ink);
+    line-height: 1.45;
+    margin-bottom: 4px;
+}
+.reco-item:last-child { margin-bottom: 0; }
+.reco-item b {
+    color: var(--ink);
+    font-weight: 800;
+    margin-right: 3px;
 }
 
 .forecast-card {
@@ -1538,7 +2721,7 @@ def get_project_dataset() -> tuple[str, str]:
     return project, dataset
 
 
-@st.cache_data(ttl=REFRESH_TTL_SECONDS)
+@st.cache_data(ttl=REFRESH_TTL_SECONDS, show_spinner=False)
 def fetch_indoor(room: str, hours: int) -> pd.DataFrame:
     client = get_bq_client()
     project, dataset = get_project_dataset()
@@ -1566,7 +2749,7 @@ def fetch_indoor(room: str, hours: int) -> pd.DataFrame:
     return prepare_indoor(df)
 
 
-@st.cache_data(ttl=REFRESH_TTL_SECONDS)
+@st.cache_data(ttl=REFRESH_TTL_SECONDS, show_spinner=False)
 def fetch_weather(hours: int) -> pd.DataFrame:
     client = get_bq_client()
     project, dataset = get_project_dataset()
@@ -1589,7 +2772,7 @@ def fetch_weather(hours: int) -> pd.DataFrame:
     return prepare_weather(df)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def fetch_rooms() -> list[str]:
     client = get_bq_client()
     project, dataset = get_project_dataset()
@@ -1870,6 +3053,8 @@ def build_room_summary(df: pd.DataFrame) -> pd.DataFrame:
             "score": score,
             "temp": last.get("indoor_temp"),
             "humidity": last.get("indoor_humidity"),
+            "co2":  last.get("eco2"),
+            "tvoc": last.get("tvoc"),
             "motion_count": int(group.get("motion_detected", pd.Series(dtype=bool)).sum()),
             "last_seen": last.get("timestamp"),
         })
@@ -1923,26 +3108,67 @@ def generate_insights(indoor_df: pd.DataFrame, all_indoor: pd.DataFrame, weather
     return insights[:5]
 
 
+# ════════════════════════════════════════════════════════════
+#                   NAVIGATION 4 PAGES
+# ════════════════════════════════════════════════════════════
+PAGES = [
+    ("accueil",   "Accueil"),
+    ("tendances", "Tendances"),
+    ("pieces",    "Pièces"),
+    ("meteo",     "Météo"),
+]
+PAGE_KEYS = {key for key, _ in PAGES}
+
+
+def get_current_page() -> str:
+    if "page" not in st.session_state:
+        st.session_state.page = "accueil"
+    return st.session_state.page
+
+
 def render_topbar():
+    """Top bar pro : brand + nav (boutons natifs stylés en onglets)."""
+    current = get_current_page()
+
+    # 1) Brand seul (logo + nom)
     st.markdown(
         """
-        <div class="app-shell">
-            <div class="topbar">
-                <div class="brand">
-                    <div class="brand-mark">⌂</div>
-                    <div>
-                        <div class="brand-title">Maison Vivante</div>
-                        <div class="brand-subtitle">Confort intérieur, météo et présence en temps réel</div>
-                    </div>
-                </div>
+        <div class="topnav">
+            <div class="topnav-brand">
+                <span class="topnav-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/>
+                    </svg>
+                </span>
+                <span class="topnav-brand-text">
+                    <span class="topnav-brand-name">MAISON VIVANTE</span>
+                    <span class="topnav-brand-sub">Smart home monitoring</span>
+                </span>
             </div>
+        </div>
         """,
         unsafe_allow_html=True,
     )
 
+    # 2) Onglets de navigation — boutons natifs Streamlit, type=primary si actif
+    st.markdown('<div class="topnav-tabs-marker"></div>', unsafe_allow_html=True)
+    btn_cols = st.columns(len(PAGES))
+    for idx, (key, label) in enumerate(PAGES):
+        active = (key == current)
+        with btn_cols[idx]:
+            if st.button(
+                label,
+                key=f"nav_{key}",
+                use_container_width=True,
+                type=("primary" if active else "secondary"),
+            ):
+                st.session_state.page = key
+                st.rerun()
+
 
 def close_shell():
-    st.markdown("</div>", unsafe_allow_html=True)
+    pass  # kept for compatibility
 
 
 ROOM_ICONS = {
@@ -1956,10 +3182,11 @@ ROOM_ICONS = {
 
 
 def render_controls(room_options: list[str], room_labels: dict[str, str]):
-    # Marker invisible pour styler le row suivant via CSS sibling
-    st.markdown('<div class="controls-marker"></div>', unsafe_allow_html=True)
+    """Barre filtres slim, glass, alignée à droite — command bar style."""
+    st.markdown('<div class="filterbar-marker"></div>', unsafe_allow_html=True)
 
-    c1, c2, c3 = st.columns([2.4, 2.4, 0.7], vertical_alignment="bottom")
+    # Layout : badge FILTRES | période | pièce | refresh — tous slim
+    cL, c1, c2, c3 = st.columns([0.8, 2.2, 2.2, 0.5], vertical_alignment="center")
 
     time_options = {
         "Dernière heure": 1,
@@ -1969,14 +3196,21 @@ def render_controls(room_options: list[str], room_labels: dict[str, str]):
         "30 derniers jours": 720,
     }
     time_keys = list(time_options.keys())
+
+    with cL:
+        st.markdown('<div class="filterbar-badge">FILTRES</div>', unsafe_allow_html=True)
     with c1:
-        selected_range = st.selectbox(
-            "Période observée",
-            time_keys,
-            index=len(time_keys) - 1,   # 30 derniers jours par défaut
+        # Période avec icône intégrée
+        period_display = [f"🗓  {k}" for k in time_keys]
+        period_idx = st.selectbox(
+            "Période",
+            list(range(len(time_keys))),
+            index=len(time_keys) - 1,
+            format_func=lambda i: period_display[i],
+            label_visibility="collapsed",
         )
+        selected_range = time_keys[period_idx]
     with c2:
-        # Selectbox des pièces avec icônes inline dans le label
         room_display = [
             f"{ROOM_ICONS.get(r, '🏠')}  {room_labels[r]}" for r in room_options
         ]
@@ -1985,10 +3219,10 @@ def render_controls(room_options: list[str], room_labels: dict[str, str]):
             list(range(len(room_options))),
             index=0,
             format_func=lambda i: room_display[i],
+            label_visibility="collapsed",
         )
         selected_room = room_options[selected_idx]
     with c3:
-        st.markdown('<div class="refresh-slot"></div>', unsafe_allow_html=True)
         refresh = st.button("↻", key="refresh_btn", help="Rafraîchir les données")
 
     if refresh:
@@ -2114,6 +3348,42 @@ def render_hero(
 
 
 
+def render_weather_scene(weather_df: pd.DataFrame):
+    """Rend uniquement la scène météo (sans la copy 'maison confortable…').
+    Utilisé sur la page Météo où on veut juste l'animation + la temp extérieure."""
+    weather = latest_row(weather_df)
+    weather_desc = "Aucune météo disponible"
+    weather_main = "Météo"
+    outdoor_temp = None
+    location = "Genève"
+    if weather is not None:
+        weather_desc = str(weather.get("weather_desc") or weather.get("weather_main") or "Météo")
+        weather_main = str(weather.get("weather_main") or weather_desc)
+        outdoor_temp = weather.get("outdoor_temp")
+        location = str(weather.get("location") or "Genève")
+    stage_class = weather_stage_class(weather_desc)
+
+    st.markdown(
+        f"""
+        <div class="scene scene-solo {stage_class}">
+            <div class="sun"></div>
+            <div class="cloud"></div>
+            <div class="cloud small"></div>
+            <div class="rain">
+                <span class="drop"></span><span class="drop"></span><span class="drop"></span>
+                <span class="drop"></span><span class="drop"></span>
+            </div>
+            <div class="weather-card">
+                <div class="weather-label">{e(location)} dehors</div>
+                <div class="weather-temp">{fmt_num(outdoor_temp, '°C')}</div>
+                <div class="weather-desc">{e(weather_main)} · {e(weather_desc)}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_metric(label: str, value: str, note: str):
     st.markdown(
         f"""
@@ -2214,32 +3484,82 @@ def render_insights(insights: list[str]):
 
 
 def chart_layout(title: str, height: int = 330, margin_l: int = 45) -> dict:
+    """Layout LED — fond 100% transparent, grilles très discrètes, polices Inter."""
     return dict(
-        title=dict(text=title, x=0, font=dict(size=16, color="#182128")),
+        title=dict(
+            text=title,
+            x=0,
+            font=dict(size=15, color="#0a1a1f", family="Inter, sans-serif", weight=900),
+        ) if title else dict(text=""),
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(255,255,255,0.72)",
-        margin=dict(l=margin_l, r=20, t=48, b=28),
-        font=dict(family="Inter, sans-serif", color="#3d4a52", size=12),
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=margin_l, r=20, t=48 if title else 18, b=32),
+        font=dict(family="Inter, sans-serif", color="#3d4a52", size=11),
         hovermode="x unified",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        xaxis=dict(gridcolor="rgba(24,33,40,0.08)", linecolor="rgba(24,33,40,0.14)"),
-        yaxis=dict(gridcolor="rgba(24,33,40,0.08)", linecolor="rgba(24,33,40,0.14)"),
+        hoverlabel=dict(
+            bgcolor="rgba(10, 26, 31, 0.92)",
+            bordercolor="rgba(13, 148, 136, 0.40)",
+            font=dict(family="Inter, sans-serif", color="#ffffff", size=12),
+        ),
+        legend=dict(
+            orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1,
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(family="Inter, sans-serif", color="#3d4a52", size=11),
+        ),
+        xaxis=dict(
+            gridcolor="rgba(15, 23, 42, 0.05)",
+            linecolor="rgba(15, 23, 42, 0.08)",
+            zerolinecolor="rgba(15, 23, 42, 0.06)",
+            showspikes=True, spikecolor="rgba(13, 148, 136, 0.35)",
+            spikethickness=1, spikedash="dot", spikemode="across",
+        ),
+        yaxis=dict(
+            gridcolor="rgba(15, 23, 42, 0.05)",
+            linecolor="rgba(15, 23, 42, 0.08)",
+            zerolinecolor="rgba(15, 23, 42, 0.06)",
+        ),
     )
 
 
+def _hex_to_rgba(hex_str: str, alpha: float) -> str:
+    h = hex_str.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return f"rgba({r},{g},{b},{alpha})"
+
+
 def line_chart(df: pd.DataFrame, y_columns: list[dict], title: str, height: int = 330) -> go.Figure:
+    """Effet LED par triple-stack : 3 traces empilées (bloom large + glow + ligne)."""
     fig = go.Figure()
     if not df.empty:
         for item in y_columns:
+            color = item["color"]
+            x = df["timestamp"]
+            y = df[item["column"]]
+
+            # Layer 1 : bloom large (donne le halo flou)
             fig.add_trace(go.Scatter(
-                x=df["timestamp"],
-                y=df[item["column"]],
-                mode="lines",
+                x=x, y=y, mode="lines",
+                line=dict(color=_hex_to_rgba(color, 0.12), width=12, shape="spline", smoothing=0.85),
+                hoverinfo="skip",
+                showlegend=False,
+            ))
+            # Layer 2 : glow intermédiaire
+            fig.add_trace(go.Scatter(
+                x=x, y=y, mode="lines",
+                line=dict(color=_hex_to_rgba(color, 0.30), width=6, shape="spline", smoothing=0.85),
+                hoverinfo="skip",
+                showlegend=False,
+            ))
+            # Layer 3 : ligne nette (la trace officielle = hover + légende)
+            fig.add_trace(go.Scatter(
+                x=x, y=y, mode="lines",
                 name=item["name"],
-                line=dict(color=item["color"], width=3, shape="spline", smoothing=0.72),
+                line=dict(color=color, width=2.6, shape="spline", smoothing=0.85),
                 fill=item.get("fill", None),
-                fillcolor=item.get("fillcolor", None),
+                fillcolor=item.get("fillcolor", _hex_to_rgba(color, 0.06)) if item.get("fill") else None,
             ))
     fig.update_layout(**chart_layout(title, height))
     return fig
@@ -2267,24 +3587,50 @@ def render_room_compass(summary: pd.DataFrame, fallback_summary: pd.DataFrame | 
     for idx, (_, row) in enumerate(active.head(8).iterrows()):
         score = row.get("score")
         score_value = 0 if pd.isna(score) else int(score)
-        status, _ = comfort_status(score_value)
+        status, tone = comfort_status(score_value)
         motion = int(row.get("motion_count") or 0)
+
+        # ── Recommandation par pièce (top 1 ou 2 actions) ──
+        temp = row.get("temp"); humidity = row.get("humidity")
+        co2 = row.get("co2");   tvoc = row.get("tvoc")
+        improvements = comfort_improvements(temp, humidity, co2, tvoc)
+        if improvements:
+            reco_items = "".join(
+                f'<div class="reco-item"><b>{e(lbl)}</b> {e(txt)}</div>'
+                for lbl, txt in improvements[:2]
+            )
+            reco_html = (
+                '<div class="room-reco">'
+                '<div class="reco-title">À surveiller</div>'
+                f'{reco_items}'
+                '</div>'
+            )
+        else:
+            reco_html = (
+                '<div class="room-reco reco-ok">'
+                '<div class="reco-title">Tout est OK</div>'
+                '<div class="reco-item">Aucune action recommandée pour cette pièce.</div>'
+                '</div>'
+            )
+
         with columns[idx % len(columns)]:
             st.markdown(
                 f"""
-                <div class="room-card">
+                <div class="room-card room-card-{tone}">
                     <div class="room-top">
                         <div>
                             <div class="room-name">{e(row['room'])}</div>
-                            <div class="card-note">{e(status)} · dernière mesure {e(fmt_time(row['last_seen']))}</div>
+                            <div class="card-note">{e(status)} · {e(fmt_time(row['last_seen']))}</div>
                         </div>
-                        <div class="room-score">{score_value}</div>
+                        <div class="room-score room-score-{tone}">{score_value}</div>
                     </div>
                     <div class="progress"><span style="width:{score_value}%"></span></div>
-                    <div class="card-note">
-                        {fmt_num(row.get('temp'), '°C')} · {fmt_num(row.get('humidity'), '%')} d'humidité<br>
-                        {motion} mesures avec mouvement
+                    <div class="card-note room-metrics">
+                        🌡️ {fmt_num(row.get('temp'), '°C')}
+                        &nbsp;·&nbsp; 💧 {fmt_num(row.get('humidity'), '%')}
+                        &nbsp;·&nbsp; 👣 {motion}
                     </div>
+                    {reco_html}
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -2305,7 +3651,7 @@ def render_motion_chart(df: pd.DataFrame):
         marker_color="rgba(194,65,53,0.70)",
         hovertemplate="%{x}<br>mouvement=%{y}<extra></extra>",
     ))
-    fig.update_layout(**chart_layout("Présence détectée dans le temps", 285, margin_l=85))
+    fig.update_layout(**chart_layout("", 285, margin_l=85))
     fig.update_yaxes(tickvals=[0, 1], ticktext=["calme", "mouvement"], range=[0, 1.15])
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
 
@@ -2384,6 +3730,129 @@ def render_voice_panel():
     )
 
 
+def _chat_content(project: str, dataset: str):
+    """Contenu du chat — isolé en fragment pour que les reruns
+       ne ferment pas le popover Streamlit."""
+    ready, reason = chatbot_ready()
+
+    avatar_svg = (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'
+        '<circle cx="8.5" cy="12" r="1" fill="white"/>'
+        '<circle cx="12" cy="12" r="1" fill="white"/>'
+        '<circle cx="15.5" cy="12" r="1" fill="white"/>'
+        '</svg>'
+    )
+
+    # 1) HEADER
+    st.markdown(
+        f"""
+        <div class="chatbot-head">
+            <div class="bot-avatar">{avatar_svg}</div>
+            <div>
+                <div class="chatbot-title">Assistant Maison</div>
+                <div class="chatbot-subtitle">En ligne</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if not ready:
+        st.warning(reason)
+
+    # 2) MESSAGES + typing indicator
+    pending_q = st.session_state.get("maison_chat_pending_q")
+    bubbles_html = []
+    for msg in st.session_state.maison_chat_messages[-12:]:
+        role = "user" if msg.get("role") == "user" else "assistant"
+        extras = ""
+        if msg.get("error"):
+            extras += f'<div class="chat-error">{e(msg["error"])}</div>'
+        content = e(msg.get("content", "")).replace("\n", "<br>")
+        if role == "assistant":
+            bubbles_html.append(
+                '<div class="chat-row assistant">'
+                '<div class="chat-avatar-mini">AI</div>'
+                f'<div class="chat-bubble assistant">{content}{extras}</div>'
+                '</div>'
+            )
+        else:
+            bubbles_html.append(
+                '<div class="chat-row user">'
+                f'<div class="chat-bubble user">{content}</div>'
+                '</div>'
+            )
+    if pending_q:
+        bubbles_html.append(
+            '<div class="chat-row assistant">'
+            '<div class="chat-avatar-mini">AI</div>'
+            '<div class="chat-bubble assistant typing-bubble">'
+            '<span class="typing-dot"></span>'
+            '<span class="typing-dot"></span>'
+            '<span class="typing-dot"></span>'
+            '</div></div>'
+        )
+    st.markdown(
+        '<div class="chatbot-stream">' + "".join(bubbles_html) + "</div>",
+        unsafe_allow_html=True,
+    )
+
+    # 3) INPUT
+    with st.form("maison_chatbot_form", clear_on_submit=True):
+        question = st.text_area(
+            "Question",
+            placeholder="Écrivez un message…",
+            height=68,
+            label_visibility="collapsed",
+        )
+        submitted = st.form_submit_button("Envoyer", disabled=not ready)
+
+    # ── PHASE 1 : nouvelle question → affiche bulle user + typing
+    if submitted and question.strip():
+        user_question = question.strip()
+        st.session_state.maison_chat_messages.append(
+            {"role": "user", "content": user_question, "sql": ""}
+        )
+        st.session_state["maison_chat_pending_q"] = user_question
+        st.rerun(scope="fragment")
+        return
+
+    # ── PHASE 2 : traitement de la question en attente
+    if pending_q:
+        result = answer_question(
+            pending_q,
+            get_bq_client(),
+            project,
+            dataset,
+        )
+        if result.ok:
+            st.session_state.maison_chat_messages.append(
+                {"role": "assistant", "content": result.answer, "sql": result.sql}
+            )
+        else:
+            st.session_state.maison_chat_messages.append(
+                {
+                    "role": "assistant",
+                    "content": "Désolé, je n'ai pas pu trouver la réponse.",
+                    "sql": result.sql,
+                    "error": result.error,
+                }
+            )
+        st.session_state["maison_chat_pending_q"] = None
+        st.rerun(scope="fragment")
+
+
+# Décorateur fragment : isole le rerun à l'intérieur du chat
+# → le popover reste OUVERT entre les envois de messages
+if hasattr(st, "fragment"):
+    _chat_fragment = st.fragment(_chat_content)
+else:
+    # Fallback pour vieilles versions Streamlit (avant 1.33)
+    _chat_fragment = _chat_content
+
+
 def render_chatbot(project: str, dataset: str):
     if "maison_chat_messages" not in st.session_state:
         st.session_state.maison_chat_messages = [
@@ -2397,119 +3866,8 @@ def render_chatbot(project: str, dataset: str):
             }
         ]
 
-    ready, reason = chatbot_ready()
-
-    # SVG avatar inline pour le header
-    avatar_svg = (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'
-        '<circle cx="8.5" cy="12" r="1" fill="white"/>'
-        '<circle cx="12" cy="12" r="1" fill="white"/>'
-        '<circle cx="15.5" cy="12" r="1" fill="white"/>'
-        '</svg>'
-    )
-
     with st.popover("Chat", use_container_width=False):
-        # 1) HEADER (haut)
-        st.markdown(
-            f"""
-            <div class="chatbot-head">
-                <div class="bot-avatar">{avatar_svg}</div>
-                <div>
-                    <div class="chatbot-title">Assistant Maison</div>
-                    <div class="chatbot-subtitle">En ligne</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        if not ready:
-            st.warning(reason)
-
-        # 2) MESSAGES (zone centrale)
-        bubbles_html = []
-        for msg in st.session_state.maison_chat_messages[-12:]:
-            role = "user" if msg.get("role") == "user" else "assistant"
-            extras = ""
-            if msg.get("error"):
-                extras += f'<div class="chat-error">{e(msg["error"])}</div>'
-            content = e(msg.get("content", "")).replace("\n", "<br>")
-            if role == "assistant":
-                bubbles_html.append(
-                    '<div class="chat-row assistant">'
-                    '<div class="chat-avatar-mini">AI</div>'
-                    f'<div class="chat-bubble assistant">{content}{extras}</div>'
-                    '</div>'
-                )
-            else:
-                bubbles_html.append(
-                    '<div class="chat-row user">'
-                    f'<div class="chat-bubble user">{content}</div>'
-                    '</div>'
-                )
-
-        # Si une question est en cours de traitement → typing indicator à la fin
-        pending_q = st.session_state.get("maison_chat_pending_q")
-        if pending_q:
-            bubbles_html.append(
-                '<div class="chat-row assistant">'
-                '<div class="chat-avatar-mini">AI</div>'
-                '<div class="chat-bubble assistant typing-bubble">'
-                '<span class="typing-dot"></span>'
-                '<span class="typing-dot"></span>'
-                '<span class="typing-dot"></span>'
-                '</div></div>'
-            )
-
-        st.markdown(
-            '<div class="chatbot-stream">' + "".join(bubbles_html) + "</div>",
-            unsafe_allow_html=True,
-        )
-
-        # 3) INPUT (bas)
-        with st.form("maison_chatbot_form", clear_on_submit=True):
-            question = st.text_area(
-                "Question",
-                placeholder="Écrivez un message…",
-                height=68,
-                label_visibility="collapsed",
-            )
-            submitted = st.form_submit_button("Envoyer", disabled=not ready)
-
-        # ── PHASE 1 : utilisateur soumet → on affiche son message + typing ─
-        if submitted and question.strip():
-            user_question = question.strip()
-            st.session_state.maison_chat_messages.append(
-                {"role": "user", "content": user_question, "sql": ""}
-            )
-            st.session_state["maison_chat_pending_q"] = user_question
-            st.rerun()
-
-        # ── PHASE 2 : on traite la question en attente ────────────────────
-        if pending_q:
-            result = answer_question(
-                pending_q,
-                get_bq_client(),
-                project,
-                dataset,
-            )
-            if result.ok:
-                st.session_state.maison_chat_messages.append(
-                    {"role": "assistant", "content": result.answer, "sql": result.sql}
-                )
-            else:
-                st.session_state.maison_chat_messages.append(
-                    {
-                        "role": "assistant",
-                        "content": "Désolé, je n'ai pas pu trouver la réponse.",
-                        "sql": result.sql,
-                        "error": result.error,
-                    }
-                )
-            st.session_state["maison_chat_pending_q"] = None
-            st.rerun()
+        _chat_fragment(project, dataset)
 
 
 
@@ -2696,6 +4054,41 @@ SPLASH_HTML = """
     box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
     animation: loaderFill 1.3s cubic-bezier(0.4, 0, 0.2, 1) 3.2s forwards;
 }
+
+/* Bande défilante d'icônes des pièces dans la splash */
+@keyframes splashRoomsRoll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+@keyframes splashRoomsReveal {
+    0%   { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+.splash-rooms {
+    width: 320px;
+    height: 64px;
+    overflow: hidden;
+    margin-top: 4px;
+    opacity: 0;
+    mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
+    animation: splashRoomsReveal 0.6s ease-out 2.4s both;
+}
+.splash-rooms-track {
+    display: flex;
+    width: 100%;
+    animation: splashRoomsRoll 7s linear 2.6s infinite;
+}
+.splash-rooms-track span {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.45));
+}
 </style>
 
 <div class="splash-overlay">
@@ -2725,6 +4118,16 @@ SPLASH_HTML = """
 
     <div class="splash-subtitle">Confort intelligent · en temps réel</div>
 
+    <!-- Bande défilante d'icônes des pièces -->
+    <div class="splash-rooms">
+      <div class="splash-rooms-track">
+        <span>🛋️</span><span>🛏️</span><span>🍳</span>
+        <span>💻</span><span>🌿</span><span>🏠</span>
+        <span>🛋️</span><span>🛏️</span><span>🍳</span>
+        <span>💻</span><span>🌿</span><span>🏠</span>
+      </div>
+    </div>
+
     <div class="splash-loader">
       <div class="splash-loader-bar"></div>
     </div>
@@ -2753,29 +4156,12 @@ def _build_splash_html() -> str:
     return SPLASH_HTML.replace("__TITLE_SPANS__", spans)
 
 
-def main():
-    # ── Splash d'ouverture (cinématique, ~4.6s) ───────────────
-    if not st.session_state.get("splash_shown"):
-        st.session_state.splash_shown = True
-        # st.html() rend l'HTML sans passer par le parser Markdown
-        # (évite les bugs de spans rendus en texte brut).
-        if hasattr(st, "html"):
-            st.html(_build_splash_html())
-        else:
-            st.markdown(_build_splash_html(), unsafe_allow_html=True)
-
-    try:
-        rooms = fetch_rooms()
-    except Exception:
-        rooms = []
-
-    room_options = [ALL_ROOMS_VALUE] + rooms
-    room_labels = {ALL_ROOMS_VALUE: "Toute la maison"}
-    room_labels.update({room: room for room in rooms})
-
-    render_topbar()
-    selected_room, selected_range, hours = render_controls(room_options, room_labels)
-
+# ════════════════════════════════════════════════════════════
+#                LOADER DE DONNÉES (partagé)
+# ════════════════════════════════════════════════════════════
+def load_data(selected_room: str, hours: int):
+    """Charge indoor + all_indoor + weather + fallback pour la période donnée."""
+    project, dataset = get_project_dataset()
     try:
         all_indoor = fetch_indoor(ALL_ROOMS_VALUE, hours)
         indoor_df = fetch_indoor(selected_room, hours)
@@ -2783,13 +4169,9 @@ def main():
     except Exception as exc:
         st.error("Connexion BigQuery impossible.")
         st.code(str(exc))
-        close_shell()
-        return
+        return None
 
-    # ── Logique de fraîcheur et fallback ────────────────────────────────────
-    project, dataset = get_project_dataset()
     freshness = get_freshness_status(indoor_df, hours)
-
     fallback_indoor = pd.DataFrame()
     fallback_all_indoor = pd.DataFrame()
     fallback_weather = pd.DataFrame()
@@ -2801,15 +4183,93 @@ def main():
     if weather_df.empty:
         fallback_weather = fetch_latest_weather(project, dataset)
 
-    # Données effectives : primaires si disponibles, sinon fallback
     eff_indoor = indoor_df if not indoor_df.empty else fallback_indoor
     eff_all_indoor = all_indoor if not all_indoor.empty else fallback_all_indoor
     eff_weather = weather_df if not weather_df.empty else fallback_weather
-    using_fallback_indoor = indoor_df.empty and not eff_indoor.empty
-    using_fallback_weather = weather_df.empty and not eff_weather.empty
 
-    # ── Hero ─────────────────────────────────────────────────────────────────
-    # Pour le hero on utilise les données effectives pour ne pas afficher "—"
+    return {
+        "project": project, "dataset": dataset,
+        "indoor_df": indoor_df, "all_indoor": all_indoor, "weather_df": weather_df,
+        "fallback_indoor": fallback_indoor, "fallback_all_indoor": fallback_all_indoor,
+        "fallback_weather": fallback_weather,
+        "eff_indoor": eff_indoor, "eff_all_indoor": eff_all_indoor, "eff_weather": eff_weather,
+        "freshness": freshness,
+        "using_fallback_indoor": indoor_df.empty and not eff_indoor.empty,
+        "using_fallback_weather": weather_df.empty and not eff_weather.empty,
+    }
+
+
+# ════════════════════════════════════════════════════════════
+#                 PAGE : ACCUEIL (vue globale)
+# ════════════════════════════════════════════════════════════
+# Messages rigolos selon la pièce où on passe le plus de temps
+TOP_ROOM_QUIPS = {
+    "Salon":   ("🛋️", "Roi du canapé",
+                "Toi et le sofa, c'est une belle histoire d'amour. Pense quand même à bouger un peu."),
+    "Chambre": ("🛏️", "Sortez un peu de votre grotte",
+                "Vous passez clairement plus de temps au lit que la moyenne. Le monde extérieur existe, promis."),
+    "Cuisine": ("🍳", "Sacré cuisinier",
+                "À ce rythme, on attend votre passage à Top Chef. Ou alors c'est juste le frigo qui parle…"),
+    "Bureau":  ("💻", "Workaholic detected",
+                "Vous tenez plus longtemps que votre chaise. Pensez à respirer un coup et boire de l'eau."),
+    "Balcon":  ("🌿", "Amateur d'air frais",
+                "Le balcon vous appelle plus que votre lit. Petit côté écolo bien sympathique."),
+}
+
+
+def render_top_room_quip(all_indoor: pd.DataFrame):
+    """Trouve la pièce avec le plus de mouvements détectés et balance un message rigolo."""
+    if all_indoor.empty or "motion_detected" not in all_indoor.columns or "room" not in all_indoor.columns:
+        return
+    by_room = (
+        all_indoor[all_indoor["motion_detected"] == True]   # noqa: E712
+        .groupby("room").size().sort_values(ascending=False)
+    )
+    if by_room.empty:
+        return
+    top_room = str(by_room.index[0])
+    top_count = int(by_room.iloc[0])
+    total = int(by_room.sum())
+    pct = round(100 * top_count / total) if total else 0
+
+    icon, title, joke = TOP_ROOM_QUIPS.get(
+        top_room,
+        ("🏠", "Votre QG", f"Vous passez le plus de temps dans {top_room} — c'est votre pièce préférée !"),
+    )
+
+    st.markdown(
+        f"""
+        <div class="top-room-card">
+            <div class="top-room-icon">{icon}</div>
+            <div class="top-room-info">
+                <div class="top-room-eyebrow">PIÈCE PRÉFÉRÉE · {pct}% DES MOUVEMENTS</div>
+                <div class="top-room-title">{title}</div>
+                <div class="top-room-text">{e(joke)}</div>
+                <div class="top-room-meta">{top_count} mouvements détectés dans <b>{e(top_room)}</b> sur les {total} total.</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def page_accueil(data, selected_room, room_labels, selected_range, hours):
+    eff_indoor = data["eff_indoor"]
+    eff_weather = data["eff_weather"]
+    eff_all_indoor = data["eff_all_indoor"]
+    indoor_df = data["indoor_df"]
+    all_indoor = data["all_indoor"]
+    weather_df = data["weather_df"]
+    freshness = data["freshness"]
+    using_fallback_indoor = data["using_fallback_indoor"]
+    using_fallback_weather = data["using_fallback_weather"]
+    fallback_indoor = data["fallback_indoor"]
+    fallback_all_indoor = data["fallback_all_indoor"]
+    fallback_weather = data["fallback_weather"]
+    project = data["project"]
+    dataset = data["dataset"]
+
+    # Hero
     render_hero(
         eff_indoor, eff_weather,
         room_labels[selected_room], selected_range,
@@ -2886,153 +4346,672 @@ def main():
     with i_col:
         render_insights(generate_insights(eff_indoor, eff_all_indoor, eff_weather))
 
+    # ── Pièce préférée + message rigolo ───────────────────────────────────────
+    render_top_room_quip(eff_all_indoor)
+
     # ── Confort par pièce ─────────────────────────────────────────────────────
     st.markdown('<div class="section-label">Confort par pièce</div>', unsafe_allow_html=True)
     fallback_room_summary = build_room_summary(eff_all_indoor) if using_fallback_indoor else pd.DataFrame()
     render_room_compass(build_room_summary(all_indoor), fallback_summary=fallback_room_summary)
 
-    # ── Historique intérieur ──────────────────────────────────────────────────
-    st.markdown('<div class="section-label">Historique intérieur</div>', unsafe_allow_html=True)
-    if indoor_df.empty:
-        has_any = not eff_indoor.empty
-        st.markdown(
-            f"""
-            <div class="grid-card" style="padding:22px;">
-                <div class="card-label">Historique intérieur</div>
-                <div class="verdict-title" style="font-size:1.1rem;margin-top:8px;">
-                    Pas de données sur cette période
-                </div>
-                <div class="card-note" style="margin-top:10px;">
-                    Aucune mesure reçue sur les {selected_range.lower()}.
-                    {"Des données existent sur des périodes plus larges — consultez la vue <b>7 jours</b> ou <b>30 jours</b>." if has_any else "Aucune donnée historisée disponible."}
-                </div>
+    # ── Mini-aperçu : courbe température (toutes pièces) ───────────────────
+    if not eff_all_indoor.empty:
+        st.markdown('<div class="section-label">Aperçu température</div>', unsafe_allow_html=True)
+        # Une courbe par pièce pour visualiser globalement
+        if "room" in eff_all_indoor.columns:
+            fig = go.Figure()
+            colors = ["#0d9488", "#c97913", "#2563eb", "#7c3aed", "#db2777"]
+            for i, room in enumerate(sorted(eff_all_indoor["room"].dropna().unique())):
+                sub = eff_all_indoor[eff_all_indoor["room"] == room].sort_values("timestamp")
+                fig.add_trace(go.Scatter(
+                    x=sub["timestamp"], y=sub["indoor_temp"],
+                    mode="lines", name=str(room),
+                    line=dict(color=colors[i % len(colors)], width=2.4, shape="spline", smoothing=0.6),
+                ))
+            fig.update_layout(**chart_layout("", 320))
+            fig.update_yaxes(title_text="°C")
+            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
+            st.caption("→ Onglet **Tendances** pour les graphes détaillés (CO₂, TVOC, présence, intérieur vs extérieur).")
+
+
+
+# ════════════════════════════════════════════════════════════
+#                PAGE : TENDANCES (graphes)
+# ════════════════════════════════════════════════════════════
+def page_tendances(data, selected_room, room_labels, selected_range, hours):
+    eff_indoor = data["eff_indoor"]
+    eff_all_indoor = data["eff_all_indoor"]
+    eff_weather = data["eff_weather"]
+    indoor_df = data["indoor_df"]
+    all_indoor = data["all_indoor"]
+    weather_df = data["weather_df"]
+
+    st.markdown(
+        f"""
+        <div class="page-hero">
+            <div class="page-hero-eyebrow">Tendances</div>
+            <div class="page-hero-title">Évolution dans le temps</div>
+            <div class="page-hero-text">
+                Suivez les courbes de température, d'humidité, de qualité de l'air et de présence
+                sur <b>{e(selected_range.lower())}</b>, pour <b>{e(room_labels[selected_room])}</b>.
             </div>
-            """,
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if eff_indoor.empty and eff_weather.empty:
+        st.markdown(
+            '<div class="grid-card" style="padding:24px;text-align:center;">'
+            '<div class="card-label">Aucune donnée</div>'
+            '<div class="verdict-title" style="margin-top:8px;">Pas encore de mesure historisée</div>'
+            '</div>',
             unsafe_allow_html=True,
         )
-    else:
-        c1, c2 = st.columns([1.08, 0.92])
-        with c1:
-            fig = line_chart(
-                indoor_df,
-                [
-                    {"column": "indoor_temp", "name": "Température", "color": "#c97913", "fill": "tozeroy", "fillcolor": "rgba(201,121,19,0.10)"},
-                    {"column": "indoor_humidity", "name": "Humidité", "color": "#007f7a", "fill": "tozeroy", "fillcolor": "rgba(0,127,122,0.08)"},
-                ],
-                "Température et humidité",
-                360,
-            )
-            fig.update_yaxes(title_text="°C / %")
-            st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
-        with c2:
-            render_motion_chart(indoor_df)
+        return
 
-    # ── Intérieur contre extérieur ────────────────────────────────────────────
-    st.markdown('<div class="section-label">Intérieur contre extérieur</div>', unsafe_allow_html=True)
-    if indoor_df.empty or weather_df.empty:
-        # Message amélioré + dernières valeurs connues si disponibles
-        last_in = latest_row(eff_indoor)
-        last_out = latest_row(eff_weather)
-        col_msg, col_in, col_out = st.columns([1.4, 0.8, 0.8])
-        with col_msg:
-            st.markdown(
-                f"""
-                <div class="grid-card" style="padding:18px;">
-                    <div class="card-label">Comparaison</div>
-                    <div class="verdict-title" style="font-size:1rem;margin-top:8px;">
-                        Données insuffisantes sur {selected_range.lower()}
-                    </div>
-                    <div class="card-note" style="margin-top:8px;">
-                        Pas assez de données pour comparer intérieur et extérieur sur cette période.
-                        Les tendances complètes sont disponibles sur <b>7 jours</b> ou <b>30 jours</b>.
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with col_in:
-            render_metric(
-                "Dernière temp. intérieure",
-                fmt_num(last_in.get("indoor_temp") if last_in is not None else None, "°C"),
-                fmt_fallback_note(last_in) if last_in is not None else "Aucune donnée",
-            )
-        with col_out:
-            render_metric(
-                "Dernière temp. extérieure",
-                fmt_num(last_out.get("outdoor_temp") if last_out is not None else None, "°C"),
-                fmt_fallback_note(last_out) if last_out is not None else "Aucune donnée",
-            )
+    # ── Graphe 1 : Température + Humidité (intérieur sélection) ────
+    st.markdown('<div class="section-label">Température et humidité</div>', unsafe_allow_html=True)
+    if not eff_indoor.empty:
+        fig = line_chart(
+            eff_indoor,
+            [
+                {"column": "indoor_temp", "name": "Température (°C)", "color": "#c97913", "fill": "tozeroy", "fillcolor": "rgba(201,121,19,0.10)"},
+                {"column": "indoor_humidity", "name": "Humidité (%)", "color": "#007f7a", "fill": "tozeroy", "fillcolor": "rgba(0,127,122,0.08)"},
+            ],
+            "",
+            360,
+        )
+        fig.update_yaxes(title_text="")
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
     else:
+        st.info("Pas de données indoor sur cette période.")
+
+    # ── Graphe 2 : Qualité de l'air CO2 + TVOC ──────────────────────
+    if has_air_quality_data(all_indoor):
+        st.markdown('<div class="section-label">Qualité de l\'air (CO₂ et TVOC)</div>', unsafe_allow_html=True)
+        fig = line_chart(
+            all_indoor,
+            [
+                {"column": "eco2", "name": "CO₂ (ppm)", "color": "#16824c"},
+                {"column": "tvoc", "name": "TVOC (ppb)", "color": "#c24135"},
+            ],
+            "",
+            320,
+        )
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
+
+    # ── Graphe 3 : Présence (mouvements détectés) ──────────────────
+    if not indoor_df.empty and "motion_detected" in indoor_df.columns:
+        st.markdown('<div class="section-label">Présence détectée</div>', unsafe_allow_html=True)
+        render_motion_chart(indoor_df)
+
+    # ── Graphe 4 : Intérieur vs Extérieur (température) ────────────
+    if not eff_indoor.empty and not eff_weather.empty:
+        st.markdown('<div class="section-label">Intérieur contre extérieur</div>', unsafe_allow_html=True)
         fig = go.Figure()
         fig.add_trace(go.Scatter(
-            x=indoor_df["timestamp"], y=indoor_df["indoor_temp"],
+            x=eff_indoor["timestamp"], y=eff_indoor["indoor_temp"],
             mode="lines", name="Intérieur",
             line=dict(color="#c97913", width=3, shape="spline", smoothing=0.7),
         ))
         fig.add_trace(go.Scatter(
-            x=weather_df["timestamp"], y=weather_df["outdoor_temp"],
+            x=eff_weather["timestamp"], y=eff_weather["outdoor_temp"],
             mode="lines", name="Extérieur",
             line=dict(color="#2563eb", width=3, shape="spline", smoothing=0.7),
         ))
-        fig.update_layout(**chart_layout("Comment la maison réagit à la météo de Genève", 340))
-        fig.update_yaxes(title_text="Température °C")
+        fig.update_layout(**chart_layout("", 340))
+        fig.update_yaxes(title_text="Température (°C)")
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
 
-    # ── Prévisions et assistant ───────────────────────────────────────────────
-    st.markdown('<div class="section-label">Prévisions et assistant</div>', unsafe_allow_html=True)
-    f_col, voice_col = st.columns([1.08, 0.92])
-    with f_col:
-        render_forecasts(weather_df, fallback_weather_df=fallback_weather)
-    with voice_col:
-        render_voice_panel()
 
-    # ── Qualité de l'air / Transparence capteur ───────────────────────────────
-    if has_air_quality_data(all_indoor):
-        st.markdown('<div class="section-label">Qualité de l\'air</div>', unsafe_allow_html=True)
-        fig = line_chart(
-            all_indoor,
-            [
-                {"column": "eco2", "name": "eCO2", "color": "#16824c"},
-                {"column": "tvoc", "name": "TVOC", "color": "#c24135"},
-            ],
-            "Mesures de qualité de l'air",
-            310,
-        )
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
-    else:
-        st.markdown('<div class="section-label">Transparence capteur</div>', unsafe_allow_html=True)
-        st.markdown(
-            """
-            <div class="honesty">
-                <b>eCO2 / TVOC</b> — Colonnes présentes en base, capteur non connecté.<br>
-                Les valeurs <code>0</code> transmises par le M5Stack ne sont pas des mesures réelles
-                et ne sont pas affichées dans le dashboard.
+# ════════════════════════════════════════════════════════════
+#                PAGE : PIÈCES (drill-down)
+# ════════════════════════════════════════════════════════════
+def page_pieces(data, selected_room, room_labels, selected_range, hours):
+    all_indoor = data["all_indoor"]
+    eff_all_indoor = data["eff_all_indoor"]
+    using_fallback_indoor = data["using_fallback_indoor"]
+
+    st.markdown(
+        """
+        <div class="page-hero">
+            <div class="page-hero-eyebrow">Pièces</div>
+            <div class="page-hero-title">État de chaque pièce</div>
+            <div class="page-hero-text">
+                Clique sur une pièce pour voir son tableau de bord détaillé.
             </div>
-            """,
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    fallback_room_summary = build_room_summary(eff_all_indoor) if using_fallback_indoor else pd.DataFrame()
+    summary = build_room_summary(all_indoor)
+    if not summary.empty:
+        active = summary
+    elif not fallback_room_summary.empty:
+        active = fallback_room_summary
+    else:
+        active = pd.DataFrame()
+
+    if active.empty:
+        st.info("Aucune mesure par pièce disponible.")
+        return
+
+    # Affichage des cartes + bouton clickable par pièce
+    cols = st.columns(min(4, len(active)))
+    for idx, (_, row) in enumerate(active.head(8).iterrows()):
+        score = row.get("score")
+        score_value = 0 if pd.isna(score) else int(score)
+        status, tone = comfort_status(score_value)
+        motion = int(row.get("motion_count") or 0)
+        room = str(row["room"])
+        icon = ROOM_ICONS.get(room, "🏠")
+
+        # Recommandation top 1
+        temp = row.get("temp"); humidity = row.get("humidity")
+        co2 = row.get("co2");   tvoc = row.get("tvoc")
+        improvements = comfort_improvements(temp, humidity, co2, tvoc)
+        if improvements:
+            lbl, txt = improvements[0]
+            reco_html = (
+                '<div class="room-reco">'
+                '<div class="reco-title">À surveiller</div>'
+                f'<div class="reco-item"><b>{e(lbl)}</b> {e(txt)}</div>'
+                '</div>'
+            )
+        else:
+            reco_html = (
+                '<div class="room-reco reco-ok">'
+                '<div class="reco-title">Tout est OK</div>'
+                '<div class="reco-item">Aucune action recommandée.</div>'
+                '</div>'
+            )
+
+        with cols[idx % len(cols)]:
+            st.markdown(
+                f"""
+                <div class="room-card room-card-big room-card-{tone}">
+                    <div class="room-top">
+                        <div>
+                            <div class="room-name">{icon}&nbsp;&nbsp;{e(room)}</div>
+                            <div class="card-note">{e(status)} · {e(fmt_time(row['last_seen']))}</div>
+                        </div>
+                        <div class="room-score room-score-{tone}">{score_value}</div>
+                    </div>
+                    <div class="progress"><span style="width:{score_value}%"></span></div>
+                    <div class="card-note room-metrics">
+                        🌡️ {fmt_num(row.get('temp'), '°C')}
+                        &nbsp;·&nbsp; 💧 {fmt_num(row.get('humidity'), '%')}
+                        &nbsp;·&nbsp; 👣 {motion}
+                    </div>
+                    {reco_html}
+                </div>
+                <div class="room-open-marker"></div>
+                """,
+                unsafe_allow_html=True,
+            )
+            # CTA pleine largeur stylé en "Ouvrir →"
+            if st.button(f"Ouvrir {room} →", key=f"open_room_{room}", use_container_width=True, type="primary"):
+                st.session_state.room_detail = room
+                st.session_state.page = "room_detail"
+                st.rerun()
+
+
+# ════════════════════════════════════════════════════════════
+#                PAGE : MÉTÉO (extérieur + prévisions)
+# ════════════════════════════════════════════════════════════
+# ════════════════════════════════════════════════════════════
+#         PAGE : ROOM DETAIL (drill-down avec scène)
+# ════════════════════════════════════════════════════════════
+# Thèmes de fond visuel par pièce (gradients + couleur d'accent)
+ROOM_THEMES = {
+    "Salon":   {"bg": "linear-gradient(135deg, #fef3c7 0%, #fde68a 40%, #fbbf24 100%)",
+                "accent": "#c97913", "icon": "🛋️", "ambient": "Espace de vie chaleureux"},
+    "Chambre": {"bg": "linear-gradient(135deg, #fce7f3 0%, #f5d0fe 40%, #c4b5fd 100%)",
+                "accent": "#9333ea", "icon": "🛏️", "ambient": "Sanctuaire de repos"},
+    "Cuisine": {"bg": "linear-gradient(135deg, #ffedd5 0%, #fdba74 50%, #f97316 100%)",
+                "accent": "#ea580c", "icon": "🍳", "ambient": "Le cœur gourmand"},
+    "Bureau":  {"bg": "linear-gradient(135deg, #dbeafe 0%, #bfdbfe 40%, #60a5fa 100%)",
+                "accent": "#2563eb", "icon": "💻", "ambient": "Zone de concentration"},
+    "Balcon":  {"bg": "linear-gradient(135deg, #dcfce7 0%, #bbf7d0 40%, #4ade80 100%)",
+                "accent": "#16a34a", "icon": "🌿", "ambient": "Bouffée d'extérieur"},
+}
+
+
+def page_room_detail(data, room_labels):
+    room = st.session_state.get("room_detail")
+    if not room:
+        st.session_state.page = "pieces"
+        st.rerun()
+        return
+
+    theme = ROOM_THEMES.get(room, {
+        "bg": "linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)",
+        "accent": "#0d9488", "icon": "🏠", "ambient": "Pièce surveillée",
+    })
+
+    # Données spécifiques à la pièce
+    eff_all_indoor = data["eff_all_indoor"]
+    room_df = pd.DataFrame()
+    if not eff_all_indoor.empty and "room" in eff_all_indoor.columns:
+        room_df = eff_all_indoor[eff_all_indoor["room"] == room].sort_values("timestamp")
+
+    if room_df.empty:
+        st.markdown(
+            f'<div class="grid-card" style="padding:24px;text-align:center;margin-top:24px;">'
+            f'<div class="card-label">Pièce</div>'
+            f'<div class="verdict-title" style="margin-top:8px;">'
+            f'Aucune donnée pour {e(room)}</div></div>',
+            unsafe_allow_html=True,
+        )
+        if st.button("← Retour aux pièces", key="back_to_pieces_empty"):
+            st.session_state.room_detail = None
+            st.session_state.page = "pieces"
+            st.rerun()
+        return
+
+    last = room_df.iloc[-1]
+    temp = last.get("indoor_temp"); humidity = last.get("indoor_humidity")
+    co2 = last.get("eco2"); tvoc = last.get("tvoc")
+    score = comfort_score(temp, humidity, co2, tvoc)
+    score_value = 0 if score is None else int(score)
+    status, tone = comfort_status(score_value)
+
+    # ── HEADER avec scène de pièce (gradient + icône) ──
+    st.markdown(
+        f"""
+        <div class="room-detail-scene" data-room="{e(room)}" style="background:{theme['bg']};">
+            <div class="room-detail-overlay"></div>
+            <div class="room-detail-content">
+                <div class="room-detail-icon">{theme['icon']}</div>
+                <div class="room-detail-info">
+                    <div class="room-detail-eyebrow">{theme['ambient'].upper()}</div>
+                    <div class="room-detail-title">{e(room)}</div>
+                    <div class="room-detail-meta">
+                        <span class="room-detail-chip">Score · {score_value}/100</span>
+                        <span class="room-detail-chip">{e(status)}</span>
+                        <span class="room-detail-chip">Mesure · {e(fmt_ts_fr(last.get('timestamp')))}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # ── Bouton retour ──
+    if st.button("← Retour aux pièces", key="back_to_pieces"):
+        st.session_state.room_detail = None
+        st.session_state.page = "pieces"
+        st.rerun()
+
+    # ── KPI grid : 4 mesures clés ──
+    st.markdown('<div class="section-label">Mesures actuelles</div>', unsafe_allow_html=True)
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        render_metric("Température", fmt_num(temp, "°C"), humidity_advice(humidity)[0] if humidity is not None else "—")
+    with c2:
+        render_metric("Humidité", fmt_num(humidity, "%"), humidity_advice(humidity)[0] if humidity is not None else "—")
+    with c3:
+        if co2 is not None and not pd.isna(co2) and float(co2) > 0:
+            lbl, _ = co2_advice(co2)
+            render_metric("CO₂", f"{int(float(co2))} ppm", lbl)
+        else:
+            render_metric("CO₂", "—", "Capteur non connecté")
+    with c4:
+        if tvoc is not None and not pd.isna(tvoc) and float(tvoc) > 0:
+            lbl, _ = tvoc_advice(tvoc)
+            render_metric("TVOC", f"{int(float(tvoc))} ppb", lbl)
+        else:
+            render_metric("TVOC", "—", "Capteur non connecté")
+
+    # ── Recommandations (full list) ──
+    improvements = comfort_improvements(temp, humidity, co2, tvoc)
+    if improvements:
+        st.markdown('<div class="section-label">Recommandations</div>', unsafe_allow_html=True)
+        items_html = "".join(
+            f'<div class="reco-row"><div class="reco-row-label">{e(lbl)}</div>'
+            f'<div class="reco-row-text">{e(txt)}</div></div>'
+            for lbl, txt in improvements
+        )
+        st.markdown(f'<div class="reco-stack">{items_html}</div>', unsafe_allow_html=True)
+    else:
+        st.markdown(
+            '<div class="grid-card" style="padding:18px;border-left:4px solid #16824c;">'
+            '<div class="card-label" style="color:#16824c;">Tout est OK</div>'
+            '<div class="verdict-title" style="font-size:1.1rem;margin-top:6px;">'
+            'Aucune action recommandée pour cette pièce.</div></div>',
             unsafe_allow_html=True,
         )
 
-    # ── Données brutes ────────────────────────────────────────────────────────
-    with st.expander("Données brutes"):
-        tab1, tab2, tab3 = st.tabs(["Sélection", "Toutes les pièces", "Météo"])
-        with tab1:
-            display_df = indoor_df if not indoor_df.empty else eff_indoor
-            st.dataframe(display_df.sort_values("timestamp", ascending=False), use_container_width=True, hide_index=True)
-        with tab2:
-            display_all = all_indoor if not all_indoor.empty else eff_all_indoor
-            st.dataframe(display_all.sort_values("timestamp", ascending=False), use_container_width=True, hide_index=True)
-        with tab3:
-            display_w = weather_df if not weather_df.empty else eff_weather
-            st.dataframe(display_w.sort_values("timestamp", ascending=False), use_container_width=True, hide_index=True)
+    # ── Graphes : évolution sur cette pièce ──
+    if len(room_df) > 1:
+        st.markdown('<div class="section-label">Évolution dans le temps</div>', unsafe_allow_html=True)
+        fig = line_chart(
+            room_df,
+            [
+                {"column": "indoor_temp", "name": "Température (°C)", "color": theme["accent"]},
+                {"column": "indoor_humidity", "name": "Humidité (%)", "color": "#0d9488"},
+            ],
+            "",
+            340,
+        )
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
 
-    render_chatbot(project, dataset)
+        # CO2/TVOC chart si données dispo
+        if has_air_quality_data(room_df):
+            st.markdown('<div class="section-label">Qualité de l\'air</div>', unsafe_allow_html=True)
+            fig2 = line_chart(
+                room_df,
+                [
+                    {"column": "eco2", "name": "CO₂ (ppm)", "color": "#16824c"},
+                    {"column": "tvoc", "name": "TVOC (ppb)", "color": "#c24135"},
+                ],
+                "",
+                280,
+            )
+            st.plotly_chart(fig2, use_container_width=True, config={"displayModeBar": False}, theme=None)
+
+
+def _weather_advice(temp, weather_main: str, indoor_temp=None) -> list[tuple[str, str, str]]:
+    """Génère 3-5 conseils contextuels (icône, titre, texte)."""
+    tips: list[tuple[str, str, str]] = []
+    main = (weather_main or "").lower()
+
+    # ── 1. Habillement selon temp extérieure
+    if temp is None or pd.isna(temp):
+        tips.append(("👕", "Habillement", "Pas de données météo pour vous conseiller."))
+    else:
+        t = float(temp)
+        if t < 0:
+            tips.append(("🥶", "Habillement", "Glacial dehors. Manteau, bonnet, gants et écharpe obligatoires. Pensez à des chaussettes épaisses."))
+        elif t < 8:
+            tips.append(("🧥", "Habillement", "Froid. Bon manteau, écharpe et pull. Évitez de sortir trop léger."))
+        elif t < 14:
+            tips.append(("🧣", "Habillement", "Frais. Une veste chaude ou un pull suffit."))
+        elif t < 20:
+            tips.append(("👔", "Habillement", "Doux. T-shirt manches longues ou pull léger. Une veste pour le soir."))
+        elif t < 26:
+            tips.append(("👕", "Habillement", "Agréable. T-shirt et pantalon léger. Profitez du beau temps !"))
+        elif t < 30:
+            tips.append(("🩳", "Habillement", "Chaud. Habits légers, casquette et lunettes de soleil. Hydratez-vous."))
+        else:
+            tips.append(("☀️", "Canicule", "Très chaud. Vêtements ultra-légers, beaucoup d'eau. Évitez l'effort entre 12h et 16h."))
+
+    # ── 2. Conditions spéciales (pluie, neige, orage)
+    if "rain" in main or "pluie" in main or "drizzle" in main or "shower" in main:
+        tips.append(("☔", "Pluie attendue", "Prenez un parapluie ou un imperméable. Vérifiez que toutes les fenêtres soient bien fermées."))
+    elif "thunder" in main or "storm" in main or "orage" in main:
+        tips.append(("⚡", "Orage", "Restez à l'intérieur si possible. Débranchez les appareils sensibles (TV, ordinateurs)."))
+    elif "snow" in main or "neige" in main:
+        tips.append(("❄️", "Neige", "Chaussures antidérapantes. Pelletez devant la porte. Mettez l'antigel sur les vitres de la voiture."))
+    elif "fog" in main or "mist" in main or "brume" in main:
+        tips.append(("🌫️", "Brume", "Visibilité réduite. Phares allumés en voiture, distance de sécurité augmentée."))
+
+    # ── 3. Maison : aération
+    if temp is not None and not pd.isna(temp):
+        t = float(temp)
+        if t > 26:
+            tips.append(("🏠", "Garder la maison fraîche", "Fermez volets et rideaux côté soleil pendant la journée. Aérez tôt le matin et tard le soir."))
+        elif t < 5:
+            tips.append(("🏠", "Garder la chaleur", "Aérez seulement 5 minutes. Fermez les volets la nuit. Vérifiez les courants d'air."))
+        elif 18 <= t <= 24:
+            tips.append(("🪟", "Aération idéale", "Conditions parfaites pour ouvrir grand les fenêtres et renouveler l'air."))
+
+    # ── 4. Comparaison int/ext
+    if indoor_temp is not None and temp is not None and not pd.isna(indoor_temp) and not pd.isna(temp):
+        diff = float(indoor_temp) - float(temp)
+        if diff > 8:
+            tips.append(("🌡️", "Maison bien isolée", f"Il fait {abs(diff):.0f}°C de plus chez vous. Profitez d'aérer si l'extérieur reste sain."))
+        elif diff < -3:
+            tips.append(("🥵", "Maison plus chaude", f"L'extérieur est plus frais. Ouvrez 15 min pour rafraîchir naturellement."))
+
+    return tips[:4]
+
+
+def render_weather_advisor(eff_weather: pd.DataFrame, eff_indoor: pd.DataFrame):
+    """Robot agent flottant qui donne des recommandations basées sur la météo."""
+    weather = latest_row(eff_weather)
+    indoor  = latest_row(eff_indoor)
+    if weather is None:
+        return
+
+    temp = weather.get("outdoor_temp")
+    weather_main = str(weather.get("weather_main") or "")
+    weather_desc = str(weather.get("weather_desc") or "")
+    indoor_temp = indoor.get("indoor_temp") if indoor is not None else None
+
+    tips = _weather_advice(temp, weather_main, indoor_temp)
+    if not tips:
+        return
+
+    # Premier tip = main quote (gros, dans la bulle)
+    main_icon, main_title, main_text = tips[0]
+    secondary = tips[1:]
+
+    sec_html = "".join(
+        f'<div class="advisor-tip">'
+        f'<span class="advisor-tip-icon">{ic}</span>'
+        f'<div><div class="advisor-tip-title">{e(t)}</div>'
+        f'<div class="advisor-tip-text">{e(tx)}</div></div>'
+        f'</div>'
+        for ic, t, tx in secondary
+    )
+
+    # Description météo concise
+    weather_desc_show = (weather_desc or weather_main or "—").capitalize()
+    temp_show = "—" if temp is None or pd.isna(temp) else f"{float(temp):.1f}°C"
 
     st.markdown(
-        '<div class="footer-note">Projet Cloud and Advanced Analytics · M5Stack Core2 · BigQuery · OpenWeatherMap · Streamlit · IA vocale</div>',
+        f"""
+        <div class="advisor-card">
+            <div class="advisor-left">
+                <div class="advisor-robot">
+                    <svg viewBox="0 0 100 130" class="robot-svg">
+                        <!-- antenne -->
+                        <line x1="50" y1="6" x2="50" y2="18" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="50" cy="6" r="4" fill="#fbbf24" class="robot-antenna-light"/>
+                        <!-- tête -->
+                        <rect x="22" y="18" width="56" height="44" rx="11" fill="url(#robotHead)"/>
+                        <!-- visor (yeux dans un écran) -->
+                        <rect x="28" y="28" width="44" height="20" rx="6" fill="#0a1a1f"/>
+                        <circle cx="40" cy="38" r="3.5" fill="#34d399" class="robot-eye"/>
+                        <circle cx="60" cy="38" r="3.5" fill="#34d399" class="robot-eye"/>
+                        <!-- sourire LED -->
+                        <path d="M40 53 Q50 58 60 53" stroke="#5eead4" stroke-width="2" fill="none" stroke-linecap="round"/>
+                        <!-- cou -->
+                        <rect x="44" y="62" width="12" height="6" fill="#0a1a1f"/>
+                        <!-- corps -->
+                        <rect x="20" y="68" width="60" height="46" rx="10" fill="url(#robotBody)"/>
+                        <!-- panel détail -->
+                        <rect x="30" y="78" width="40" height="20" rx="4" fill="rgba(10,26,31,0.65)"/>
+                        <circle cx="38" cy="88" r="2.5" fill="#fbbf24"/>
+                        <circle cx="50" cy="88" r="2.5" fill="#34d399"/>
+                        <circle cx="62" cy="88" r="2.5" fill="#fce7f3"/>
+                        <!-- bras -->
+                        <rect x="8" y="74" width="12" height="28" rx="5" fill="#0d9488"/>
+                        <rect x="80" y="74" width="12" height="28" rx="5" fill="#0d9488"/>
+                        <circle cx="14" cy="106" r="6" fill="#14b8a6"/>
+                        <circle cx="86" cy="106" r="6" fill="#14b8a6"/>
+                        <defs>
+                            <linearGradient id="robotHead" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#14b8a6"/>
+                                <stop offset="100%" stop-color="#0d9488"/>
+                            </linearGradient>
+                            <linearGradient id="robotBody" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#0d9488"/>
+                                <stop offset="100%" stop-color="#115e59"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="robot-shadow"></div>
+                </div>
+            </div>
+            <div class="advisor-right">
+                <div class="advisor-bubble">
+                    <div class="advisor-bubble-arrow"></div>
+                    <div class="advisor-meta">
+                        <span class="advisor-temp">{temp_show}</span>
+                        <span class="advisor-desc">· {e(weather_desc_show)}</span>
+                    </div>
+                    <div class="advisor-main">
+                        <span class="advisor-main-icon">{main_icon}</span>
+                        <div>
+                            <div class="advisor-main-title">{e(main_title)}</div>
+                            <div class="advisor-main-text">{e(main_text)}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="advisor-tips">{sec_html}</div>
+            </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
-    close_shell()
 
+
+def page_meteo(data, selected_room, room_labels, selected_range, hours):
+    weather_df = data["weather_df"]
+    eff_weather = data["eff_weather"]
+    fallback_weather = data["fallback_weather"]
+    eff_indoor = data["eff_indoor"]
+
+    st.markdown(
+        """
+        <div class="page-hero">
+            <div class="page-hero-eyebrow">Météo</div>
+            <div class="page-hero-title">Conditions extérieures</div>
+            <div class="page-hero-text">
+                Météo actuelle à Genève, prévisions à 3 jours et impact sur l'intérieur.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # ── Scène météo animée (sans la copy "maison confortable") ──
+    render_weather_scene(eff_weather)
+
+    # ── Agent robot avec recommandations contextuelles ────────
+    st.markdown('<div class="section-label">Recommandations du jour</div>', unsafe_allow_html=True)
+    render_weather_advisor(eff_weather, eff_indoor)
+
+    # Prévisions J+1, J+2, J+3
+    st.markdown('<div class="section-label">Prévisions</div>', unsafe_allow_html=True)
+    render_forecasts(weather_df, fallback_weather_df=fallback_weather)
+
+    # Évolution température extérieure
+    if not eff_weather.empty:
+        st.markdown('<div class="section-label">Évolution météo extérieure</div>', unsafe_allow_html=True)
+        fig = line_chart(
+            eff_weather,
+            [{"column": "outdoor_temp", "name": "Température extérieure", "color": "#2563eb",
+              "fill": "tozeroy", "fillcolor": "rgba(37,99,235,0.10)"}],
+            "",
+            340,
+        )
+        fig.update_yaxes(title_text="°C")
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
+
+
+# ════════════════════════════════════════════════════════════
+#                       MAIN (dispatcher)
+# ════════════════════════════════════════════════════════════
+ANIMATED_BG_HTML = """
+<div class="app-bg">
+  <div class="app-bg-orb app-bg-orb-1"></div>
+  <div class="app-bg-orb app-bg-orb-2"></div>
+  <div class="app-bg-orb app-bg-orb-3"></div>
+  <div class="app-bg-grid"></div>
+</div>
+"""
+
+# Spinner de transition — défile les icônes des pièces, s'auto-cache en 1.1s
+PAGE_TRANSITION_HTML = """
+<div class="page-transition">
+  <div class="page-transition-card">
+    <div class="pt-icons">
+      <span>🛋️</span><span>🛏️</span><span>🍳</span>
+      <span>💻</span><span>🌿</span><span>🏠</span>
+      <span>🛋️</span><span>🛏️</span><span>🍳</span>
+    </div>
+    <div class="pt-text">Chargement</div>
+  </div>
+</div>
+"""
+
+
+def main():
+    # ── Fond animé (orbes dérivants + grille subtile) ─────────
+    st.markdown(ANIMATED_BG_HTML, unsafe_allow_html=True)
+
+    # ── Splash d'ouverture (cinématique, ~4.6s) ───────────────
+    if not st.session_state.get("splash_shown"):
+        st.session_state.splash_shown = True
+        if hasattr(st, "html"):
+            st.html(_build_splash_html())
+        else:
+            st.markdown(_build_splash_html(), unsafe_allow_html=True)
+
+    # ── Spinner de transition entre pages (si la page a changé) ──
+    current_page_key = get_current_page()
+    if current_page_key == "room_detail":
+        current_page_key = f"room_detail::{st.session_state.get('room_detail', '')}"
+    prev = st.session_state.get("_last_page_for_transition")
+    if prev is not None and prev != current_page_key:
+        # On vient de changer de page → spinner overlay 1.1s
+        st.markdown(PAGE_TRANSITION_HTML, unsafe_allow_html=True)
+    st.session_state["_last_page_for_transition"] = current_page_key
+
+    # ── Données disponibles ─────────────────────────────────────
+    try:
+        rooms = fetch_rooms()
+    except Exception:
+        rooms = []
+
+    room_options = [ALL_ROOMS_VALUE] + rooms
+    room_labels = {ALL_ROOMS_VALUE: "Toute la maison"}
+    room_labels.update({room: room for room in rooms})
+
+    # ── Top bar + navigation ────────────────────────────────────
+    render_topbar()
+
+    # ── Pas de filtres : on charge TOUTES les données disponibles ────
+    # (vue globale par défaut, drill-down par pièce via la page Pièces)
+    selected_room  = ALL_ROOMS_VALUE
+    selected_range = "tout l'historique"
+    hours          = 8760   # 1 an — capture toutes les données
+
+    # ── Chargement données partagé ──────────────────────────────
+    data = load_data(selected_room, hours)
+    if data is None:
+        return
+
+    # ── Dispatcher : routing vers la bonne page ─────────────────
+    page = get_current_page()
+    if page == "accueil":
+        page_accueil(data, selected_room, room_labels, selected_range, hours)
+    elif page == "tendances":
+        page_tendances(data, selected_room, room_labels, selected_range, hours)
+    elif page == "pieces":
+        page_pieces(data, selected_room, room_labels, selected_range, hours)
+    elif page == "meteo":
+        page_meteo(data, selected_room, room_labels, selected_range, hours)
+    elif page == "room_detail":
+        page_room_detail(data, room_labels)
+    else:
+        page_accueil(data, selected_room, room_labels, selected_range, hours)
+
+    # ── Chatbot flottant (toutes pages) ─────────────────────────
+    render_chatbot(data["project"], data["dataset"])
+
+    # ── Footer ──────────────────────────────────────────────────
+    st.markdown(
+        '<div class="footer-note">Maison Vivante · Cloud & Advanced Analytics · M5Stack Core2 · BigQuery · OpenWeather</div>',
+        unsafe_allow_html=True,
+    )
 
 
 if __name__ == "__main__":

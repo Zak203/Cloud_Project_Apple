@@ -61,7 +61,7 @@ def _room_filter(room: str) -> tuple[str, list[bigquery.ScalarQueryParameter]]:
     return "AND room = @room", [bigquery.ScalarQueryParameter("room", "STRING", room)]
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def fetch_latest_indoor(room: str, project: str, dataset: str) -> pd.DataFrame:
     client = _get_bq_client()
     room_filter, params = _room_filter(room)
@@ -100,7 +100,7 @@ def fetch_latest_indoor(room: str, project: str, dataset: str) -> pd.DataFrame:
     return _prepare(df)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def fetch_latest_weather(project: str, dataset: str) -> pd.DataFrame:
     client = _get_bq_client()
     query = f"""
@@ -127,6 +127,28 @@ def _now_for(ts: pd.Timestamp) -> pd.Timestamp:
     return pd.Timestamp(dt.datetime.utcnow())
 
 
+def _fmt_age(age_minutes: int) -> str:
+    """Formate un âge en minutes vers une chaîne lisible :
+       '12 min' / '3 h' / '5 j 4 h' / '12 jours'."""
+    if age_minutes < 1:
+        return "à l'instant"
+    if age_minutes < 60:
+        return f"{age_minutes} min"
+    age_hours = age_minutes // 60
+    rem_min  = age_minutes % 60
+    if age_hours < 24:
+        if rem_min == 0 or age_hours >= 12:
+            return f"{age_hours} h"
+        return f"{age_hours} h {rem_min} min"
+    age_days = age_hours // 24
+    rem_hours = age_hours % 24
+    if age_days < 7 and rem_hours > 0:
+        return f"{age_days} j {rem_hours} h"
+    if age_days == 1:
+        return "1 jour"
+    return f"{age_days} jours"
+
+
 def get_freshness_status(df: pd.DataFrame, hours: int) -> FreshnessStatus:
     if df.empty or "timestamp" not in df.columns:
         return FreshnessStatus("offline", "Aucune donnée récente", "#c24135", "#fecaca")
@@ -136,19 +158,20 @@ def get_freshness_status(df: pd.DataFrame, hours: int) -> FreshnessStatus:
         return FreshnessStatus("offline", "Aucune donnée récente", "#c24135", "#fecaca")
 
     age_minutes = max(0, int((_now_for(last_ts) - last_ts).total_seconds() / 60))
+    age_str = _fmt_age(age_minutes)
     if age_minutes <= 20:
         return FreshnessStatus("live", "M5Stack en ligne", "#16824c", "#bbf7d0", last_ts)
     if age_minutes <= max(120, hours * 60):
         return FreshnessStatus(
             "stale",
-            f"Dernière mesure il y a {age_minutes} min",
+            f"Dernière mesure il y a {age_str}",
             "#c97913",
             "#fde68a",
             last_ts,
         )
     return FreshnessStatus(
         "offline",
-        f"Hors ligne depuis {age_minutes // 60} h",
+        f"Hors ligne depuis {age_str}",
         "#c24135",
         "#fecaca",
         last_ts,
