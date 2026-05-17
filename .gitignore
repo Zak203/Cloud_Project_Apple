@@ -1,8 +1,19 @@
-# ── Secrets & credentials (NE JAMAIS COMMITER) ────────────────────────────
-.streamlit/secrets.toml
+# ── Secrets & credentials (NE JAMAIS COMMITER) ─────────────────────────────
+**/.streamlit/secrets.toml
+**/.streamlit/secret.toml
+**/.streamlit/secret.tml
+**/streamlit/secrets.toml
+Streamlit/cloud-weather-monitor-project-*.json
 *.json
 !package.json
 !package-lock.json
+*.pem
+*.key
+*.p12
+*.p8
+*.env
+.env
+.env.*
 
 # ── Python ─────────────────────────────────────────────────────────────────
 __pycache__/
@@ -18,9 +29,11 @@ build/
 
 # ── Virtual environment ─────────────────────────────────────────────────────
 .venv/
+.venv-*/
 venv/
 env/
 ENV/
+Streamlit/venv/
 
 # ── OS ──────────────────────────────────────────────────────────────────────
 .DS_Store
