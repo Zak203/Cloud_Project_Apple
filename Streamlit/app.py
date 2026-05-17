@@ -1536,47 +1536,119 @@ div[data-baseweb="select"] > div:hover {
 /* ══════════════ ROOM CELL — card cliquable entièrement ══════════════ */
 /* Cibles : seulement les st.container avec key="roomcell_..." (data-testid="st-key-roomcell_...") */
 
-[class*="st-key-roomcell_"] {
-    position: relative !important;
-    isolation: isolate;
+/* ── Stagger : alterne haut/bas pour effet désordonné ── */
+.roomwrap-up   { margin-top: 0 !important; }
+.roomwrap-down { margin-top: 36px !important; }
+
+/* ══════════════ CARDS EN ALERTE ROUGE (tone=bad) ══════════════ */
+@keyframes alertPulse {
+    0%, 100% {
+        box-shadow:
+            0 8px 22px rgba(194, 65, 53, 0.30),
+            0 0 0 0 rgba(194, 65, 53, 0.55);
+    }
+    50% {
+        box-shadow:
+            0 14px 36px rgba(194, 65, 53, 0.40),
+            0 0 0 18px rgba(194, 65, 53, 0);
+    }
+}
+@keyframes alertBadge {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.55; transform: scale(1.18); }
+}
+@keyframes alertStripeMove {
+    0%   { background-position: 0 0; }
+    100% { background-position: 28px 0; }
+}
+@keyframes alertGlowBg {
+    0%, 100% { background-color: rgba(254, 226, 226, 0.42); }
+    50%      { background-color: rgba(254, 202, 202, 0.55); }
 }
 
-/* Cible le wrapper qui CONTIENT le bouton (peu importe sa profondeur ou position) */
-[class*="st-key-roomcell_"] [data-testid="element-container"]:has([data-testid="stButton"]) {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    z-index: 10;
+/* Container alerte : pulse rouge + halo */
+.roomwrap-alert .room-card-big {
+    border: 0 !important;
+    border-left: 6px solid #c24135 !important;
+    background:
+        linear-gradient(135deg, rgba(254, 226, 226, 0.60) 0%, rgba(255, 245, 245, 0.92) 60%) !important;
+    animation:
+        alertPulse 1.6s ease-in-out infinite,
+        alertGlowBg 2.4s ease-in-out infinite;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Bandeau "ALERTE" en haut de la card alerte */
+.roomwrap-alert .room-card-big::after {
+    content: "⚠  ATTENTION REQUISE  ⚠";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 6px 14px;
+    background:
+        repeating-linear-gradient(
+            -45deg,
+            #c24135 0,
+            #c24135 14px,
+            #a53028 14px,
+            #a53028 28px
+        );
+    background-size: 28px 28px;
+    animation: alertStripeMove 0.8s linear infinite;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.20em;
+    text-align: center;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    z-index: 5;
     pointer-events: none;
 }
-[class*="st-key-roomcell_"] [data-testid="stButton"] {
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
-    pointer-events: auto;
+
+/* Décale le contenu vers le bas pour laisser place au bandeau */
+.roomwrap-alert .room-card-big > * {
+    margin-top: 0;
 }
-[class*="st-key-roomcell_"] [data-testid="stButton"] button {
-    width: 100% !important;
-    height: 100% !important;
-    background: transparent !important;
-    color: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    cursor: pointer !important;
-    min-height: 0 !important;
-    pointer-events: auto;
+.roomwrap-alert .room-top {
+    margin-top: 28px !important;
 }
-[class*="st-key-roomcell_"] [data-testid="stButton"] button:hover {
-    background: transparent !important;
-    transform: none !important;
+
+/* Icône warning à côté du nom de pièce */
+.roomwrap-alert .room-name {
+    color: #c24135 !important;
+}
+.roomwrap-alert .room-name::before {
+    content: "🚨 ";
+    margin-right: 4px;
+    display: inline-block;
+    animation: alertBadge 1s ease-in-out infinite;
+}
+
+/* Score "bad" devient encore plus marqué */
+.roomwrap-alert .room-score-bad {
+    color: #c24135 !important;
+    text-shadow: 0 0 16px rgba(194, 65, 53, 0.55);
+    font-size: 2.7rem !important;
+}
+
+/* Bloc reco renforcé en rouge sur alerte */
+.roomwrap-alert .room-reco {
+    background: rgba(194, 65, 53, 0.10) !important;
+    border-color: rgba(194, 65, 53, 0.35) !important;
+}
+.roomwrap-alert .reco-title {
+    color: #c24135 !important;
+}
+
+/* Bouton CTA "Ouvrir" devient rouge sur card alerte */
+.roomwrap-alert + .roomcta-marker + div [data-testid="stButton"] button,
+.roomwrap-alert .stButton button[kind="primary"] {
+    background: linear-gradient(135deg, #c24135 0%, #931f1f 100%) !important;
+    box-shadow: 0 10px 26px rgba(194, 65, 53, 0.45) !important;
+}
+.roomwrap-alert + .roomcta-marker + div [data-testid="stButton"] button:hover {
+    background: linear-gradient(135deg, #d4564a 0%, #c24135 100%) !important;
+    box-shadow: 0 14px 34px rgba(194, 65, 53, 0.55) !important;
 }
 
 /* ── HOVER spectaculaire sur la card (uniquement la cellule survolée) ── */
@@ -1589,7 +1661,7 @@ div[data-baseweb="select"] > div:hover {
     50%      { transform: translateX(4px); }
 }
 
-[class*="st-key-roomcell_"] .room-card-big {
+.roomwrap .room-card-big {
     cursor: pointer;
     position: relative;
     overflow: hidden;
@@ -1601,7 +1673,7 @@ div[data-baseweb="select"] > div:hover {
 }
 
 /* Bande brillante qui balaie au hover */
-[class*="st-key-roomcell_"] .room-card-big::before {
+.roomwrap .room-card-big::before {
     content: "";
     position: absolute;
     top: 0; bottom: 0;
@@ -1616,7 +1688,7 @@ div[data-baseweb="select"] > div:hover {
     z-index: 2;
 }
 
-[class*="st-key-roomcell_"]:hover .room-card-big {
+.roomwrap:hover .room-card-big {
     transform: translateY(-10px) scale(1.02);
     border-color: rgba(13, 148, 136, 0.50) !important;
     box-shadow:
@@ -1624,7 +1696,7 @@ div[data-baseweb="select"] > div:hover {
         0 24px 48px rgba(15, 23, 42, 0.18),
         0 0 0 1px rgba(13, 148, 136, 0.20) inset;
 }
-[class*="st-key-roomcell_"]:hover .room-card-big::before {
+.roomwrap:hover .room-card-big::before {
     animation: shimmerSweep 0.9s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -1649,11 +1721,11 @@ div[data-baseweb="select"] > div:hover {
     display: inline-block;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-[class*="st-key-roomcell_"]:hover .room-card-hint {
+.roomwrap:hover .room-card-hint {
     opacity: 1;
     gap: 10px;
 }
-[class*="st-key-roomcell_"]:hover .hint-arrow {
+.roomwrap:hover .hint-arrow {
     transform: translateX(6px);
     animation: hintBounce 0.6s ease-in-out infinite;
 }
@@ -1733,7 +1805,7 @@ div[data-baseweb="select"] > div:hover {
     opacity: 0.55;
     transition: opacity 0.25s ease, gap 0.25s ease;
 }
-[class*="st-key-roomcell_"]:hover .room-card-hint-outer {
+.roomwrap:hover .room-card-hint-outer {
     opacity: 1;
     gap: 10px;
 }
@@ -5082,7 +5154,8 @@ def page_pieces(data, selected_room, room_labels, selected_range, hours):
         return
 
     # Affichage des cartes + bouton clickable par pièce
-    cols = st.columns(min(4, len(active)))
+    # Max 2 colonnes pour des cards plus larges + lisibles
+    cols = st.columns(min(2, len(active)))
     for idx, (_, row) in enumerate(active.head(8).iterrows()):
         score = row.get("score")
         score_value = 0 if pd.isna(score) else int(score)
@@ -5131,32 +5204,27 @@ def page_pieces(data, selected_room, room_labels, selected_range, hours):
 </div>
 """
 
-        # On intègre le hint DANS la card pour que TOUT soit dans un seul element-container
-        card_html_with_hint = card_html.replace(
-            '</div>\n',  # avant le </div> final de room-card
-            '<div class="room-card-hint"><span class="hint-text">Cliquer pour ouvrir</span><span class="hint-arrow">→</span></div></div>\n',
-            1,
-        ) if card_html.endswith('</div>\n') else card_html.rsplit('</div>', 1)[0] + \
-            '<div class="room-card-hint"><span class="hint-text">Cliquer pour ouvrir</span><span class="hint-arrow">→</span></div></div>'
+        # Plus de hint "Cliquer pour ouvrir" — on a le bouton CTA en dessous
+        card_html_with_hint = card_html
+
+        # Classe pour le stagger (alternance up/down) + tone alerte
+        stagger_cls = "roomwrap-up" if idx % 2 == 0 else "roomwrap-down"
+        alert_cls   = "roomwrap-alert" if tone == "bad" else ""
 
         with cols[idx % len(cols)]:
-            if _STREAMLIT_CONTAINER_HAS_KEY:
-                # ── MODE A : clic-anywhere via container key (Streamlit ≥ 1.41)
-                with st.container(key=f"roomcell_{room_slug}_{idx}"):
-                    st.markdown(card_html_with_hint, unsafe_allow_html=True)
-                    if st.button(" ", key=f"open_room_{room_slug}_{idx}", use_container_width=True):
-                        st.session_state.room_detail = room
-                        st.session_state.page = "room_detail"
-                        st.rerun()
-            else:
-                # ── MODE B : fallback — CTA bouton visible (Streamlit ancien)
-                st.markdown(card_html_with_hint, unsafe_allow_html=True)
-                st.markdown('<div class="roomcta-marker"></div>', unsafe_allow_html=True)
-                if st.button(f"Ouvrir {room} →", key=f"open_room_{room_slug}_{idx}",
-                             use_container_width=True, type="primary"):
-                    st.session_state.room_detail = room
-                    st.session_state.page = "room_detail"
-                    st.rerun()
+            st.markdown(
+                f'<div class="roomwrap {stagger_cls} {alert_cls}">',
+                unsafe_allow_html=True,
+            )
+            st.markdown(card_html_with_hint, unsafe_allow_html=True)
+            st.markdown('<div class="roomcta-marker"></div>', unsafe_allow_html=True)
+            if st.button(f"Ouvrir {room} →",
+                         key=f"open_room_{room_slug}_{idx}",
+                         use_container_width=True, type="primary"):
+                st.session_state.room_detail = room
+                st.session_state.page = "room_detail"
+                st.rerun()
+            st.markdown('</div>', unsafe_allow_html=True)
 
 
 # ════════════════════════════════════════════════════════════
@@ -5528,6 +5596,126 @@ ANIMATED_BG_HTML = """
 </div>
 """
 
+# Aurore lumineuse qui suit la souris — JS + CSS injectés via st.html
+# Effet : un grand halo teal+ambre flou suit le curseur avec un léger lag.
+# Idempotent : un guard `window.__mvAuroraInit` évite la double-injection sur les reruns.
+MOUSE_AURORA_HTML = """
+<style>
+.mv-aurora {
+    position: fixed;
+    top: 0; left: 0;
+    width: 520px; height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle,
+        rgba(13, 148, 136, 0.22) 0%,
+        rgba(20, 184, 166, 0.14) 28%,
+        rgba(248, 189, 69, 0.10) 55%,
+        transparent 75%);
+    pointer-events: none;
+    z-index: 1;
+    filter: blur(40px);
+    transform: translate(-50%, -50%) translate3d(50vw, 50vh, 0);
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.4s ease;
+    opacity: 0;
+    will-change: transform, opacity;
+    mix-blend-mode: multiply;
+}
+.mv-aurora.active { opacity: 1; }
+
+.mv-ripple {
+    position: fixed;
+    pointer-events: none;
+    z-index: 2;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(13, 148, 136, 0.55);
+    transform: translate(-50%, -50%);
+    animation: mvRipple 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity, width, height;
+}
+@keyframes mvRipple {
+    0%   { width: 8px;  height: 8px;  opacity: 1;   border-width: 2px; }
+    100% { width: 80px; height: 80px; opacity: 0;   border-width: 1px; }
+}
+</style>
+
+<div class="mv-aurora" id="mv-aurora"></div>
+
+<script>
+(function() {
+    if (window.__mvAuroraInit) return;
+    window.__mvAuroraInit = true;
+
+    var aurora = document.getElementById('mv-aurora');
+    if (!aurora) return;
+
+    var lastX = window.innerWidth / 2;
+    var lastY = window.innerHeight / 2;
+    var targetX = lastX;
+    var targetY = lastY;
+    var fadeTimer = null;
+    var lastRipple = 0;
+
+    // Suit la souris avec un easing manuel via requestAnimationFrame
+    function tick() {
+        // lerp 18% par frame → léger lag fluide
+        lastX += (targetX - lastX) * 0.18;
+        lastY += (targetY - lastY) * 0.18;
+        aurora.style.transform =
+            'translate(-50%, -50%) translate3d(' + lastX + 'px, ' + lastY + 'px, 0)';
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    document.addEventListener('mousemove', function(e) {
+        targetX = e.clientX;
+        targetY = e.clientY;
+        aurora.classList.add('active');
+
+        // Cache l'aurore après 1.5s d'inactivité
+        if (fadeTimer) clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(function() {
+            aurora.classList.remove('active');
+        }, 1500);
+
+        // Spawn d'un petit ripple toutes les 120ms (effet "scintillement")
+        var now = Date.now();
+        if (now - lastRipple > 120) {
+            lastRipple = now;
+            var ripple = document.createElement('div');
+            ripple.className = 'mv-ripple';
+            ripple.style.left = e.clientX + 'px';
+            ripple.style.top  = e.clientY + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(function() {
+                if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+            }, 900);
+        }
+    }, { passive: true });
+
+    // Active aussi au clic (gros ripple)
+    document.addEventListener('click', function(e) {
+        for (var i = 0; i < 3; i++) {
+            (function(delay) {
+                setTimeout(function() {
+                    var r = document.createElement('div');
+                    r.className = 'mv-ripple';
+                    r.style.left = e.clientX + 'px';
+                    r.style.top  = e.clientY + 'px';
+                    r.style.borderColor = 'rgba(20, 184, 166, 0.75)';
+                    document.body.appendChild(r);
+                    setTimeout(function() {
+                        if (r.parentNode) r.parentNode.removeChild(r);
+                    }, 900);
+                }, delay);
+            })(i * 100);
+        }
+    }, { passive: true });
+})();
+</script>
+"""
+
 # Spinner de transition — défile les icônes des pièces, s'auto-cache en 1.3s
 # Structure : wrap (fenêtre fixe, overflow hidden) > track (largeur double, anim)
 PAGE_TRANSITION_HTML = """
@@ -5548,6 +5736,13 @@ PAGE_TRANSITION_HTML = """
 def main():
     # ── Fond animé (orbes dérivants + grille subtile) ─────────
     st.markdown(ANIMATED_BG_HTML, unsafe_allow_html=True)
+
+    # ── Aurore lumineuse qui suit la souris (effet wow) ──────
+    # st.html exécute le JS inline (≠ st.components.html qui crée un iframe)
+    if hasattr(st, "html"):
+        st.html(MOUSE_AURORA_HTML)
+    else:
+        st.markdown(MOUSE_AURORA_HTML, unsafe_allow_html=True)
 
     # ── Splash d'ouverture (cinématique, ~4.6s) ───────────────
     if not st.session_state.get("splash_shown"):
