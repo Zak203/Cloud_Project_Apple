@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import html
 import os
+import textwrap
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -943,6 +944,171 @@ div[data-baseweb="select"] > div:hover {
     .advisor-tips { grid-template-columns: 1fr; }
 }
 
+/* ══════════════ M5STACK FEATURES (illustration + capacités) ══════════════ */
+@keyframes m5Float {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50%      { transform: translateY(-14px) rotate(2deg); }
+}
+@keyframes m5GlowPulse {
+    0%, 100% { opacity: 0.55; transform: scale(1); }
+    50%      { opacity: 0.85; transform: scale(1.12); }
+}
+@keyframes m5LedBlink {
+    0%, 78%, 100% { opacity: 1; }
+    80%, 86%      { opacity: 0.2; }
+}
+@keyframes m5WavesGrow {
+    0%   { opacity: 0.85; transform: scale(0.7); }
+    100% { opacity: 0; transform: scale(1.4); }
+}
+@keyframes m5SoundPulse {
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50%      { opacity: 0.2; transform: scale(1.3); }
+}
+@keyframes m5TempBlink {
+    0%, 92%, 100% { fill: #ffffff; }
+    96%           { fill: #fbbf24; }
+}
+@keyframes m5FeatSlide {
+    0%   { opacity: 0; transform: translateX(20px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.m5-features {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 36px;
+    align-items: center;
+    margin: 20px 0 28px;
+    padding: 32px 36px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.62) 0%, rgba(240,253,250,0.45) 100%);
+    border: 1px solid rgba(13, 148, 136, 0.12);
+    border-radius: 24px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    position: relative;
+    overflow: hidden;
+    animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.m5-features::before {
+    content: "";
+    position: absolute;
+    top: -100px; left: -60px;
+    width: 360px; height: 360px;
+    background: radial-gradient(circle, rgba(13, 148, 136, 0.10) 0%, transparent 70%);
+    pointer-events: none;
+    border-radius: 50%;
+}
+
+/* ── Illustration M5Stack (gauche) ── */
+.m5-device-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+}
+.m5-device {
+    width: 220px;
+    height: 240px;
+    filter: drop-shadow(0 18px 36px rgba(15, 23, 42, 0.28));
+    animation: m5Float 4s ease-in-out infinite;
+    position: relative;
+    z-index: 2;
+}
+.m5-glow {
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(13, 148, 136, 0.35) 0%, transparent 70%);
+    filter: blur(20px);
+    z-index: 1;
+    animation: m5GlowPulse 3.6s ease-in-out infinite;
+}
+.m5-led { animation: m5LedBlink 2.4s ease-in-out infinite; transform-origin: center; }
+.m5-waves > * { transform-origin: 0 32px; animation: m5WavesGrow 2.2s ease-out infinite; }
+.m5-waves > *:nth-child(1) { animation-delay: 0s; }
+.m5-waves > *:nth-child(2) { animation-delay: 0.35s; }
+.m5-waves > *:nth-child(3) { animation-delay: 0.7s; }
+.m5-sound > * { transform-origin: 12px 0; animation: m5SoundPulse 1.8s ease-in-out infinite; }
+.m5-sound > *:nth-child(2) { animation-delay: 0.4s; }
+.m5-temp { animation: m5TempBlink 5s ease-in-out infinite; transform-origin: center; }
+
+/* ── Features list (droite) ── */
+.m5-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+}
+.m5-features-title {
+    margin-bottom: 6px;
+}
+.m5-features-title .eyebrow {
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    font-weight: 900;
+}
+.m5-features-headline {
+    margin-top: 4px;
+    color: #0a1a1f;
+    font-size: 1.5rem;
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+.m5-feature {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-left: 3px solid #0d9488;
+    border-radius: 12px;
+    animation: m5FeatSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.m5-feature:nth-child(2) { animation-delay: 0.10s; }
+.m5-feature:nth-child(3) { animation-delay: 0.18s; }
+.m5-feature:nth-child(4) { animation-delay: 0.26s; }
+.m5-feature:nth-child(5) { animation-delay: 0.34s; }
+.m5-feat-icon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.14) 0%, rgba(20, 184, 166, 0.06) 100%);
+    font-size: 1.4rem;
+}
+.m5-feat-title {
+    color: #0a1a1f;
+    font-size: 1rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+}
+.m5-feat-text {
+    color: var(--soft-ink);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    font-weight: 500;
+}
+.m5-feat-text b { color: var(--teal); font-weight: 800; }
+
+/* Responsive : pile en colonne sur écran étroit */
+@media (max-width: 880px) {
+    .m5-features { grid-template-columns: 1fr; gap: 22px; padding: 22px; }
+    .m5-device-wrap { min-height: 200px; }
+    .m5-device { width: 180px; height: 200px; }
+    .m5-glow { width: 200px; height: 200px; }
+}
+
 /* ══════════════ TOP ROOM QUIP CARD (pièce préférée + blague) ══════════════ */
 @keyframes quipFloat {
     0%, 100% { transform: translateY(0); }
@@ -1008,19 +1174,109 @@ div[data-baseweb="select"] > div:hover {
     font-weight: 600;
 }
 
+/* ══════════════ ROOM DIVE TRANSITION (effet immersif "on entre dans la pièce") ══════════════ */
+@keyframes diveExit {
+    0%, 60%   { opacity: 1; visibility: visible; pointer-events: all; }
+    100%      { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.3); }
+}
+@keyframes diveBgPulse {
+    0%   { transform: scale(0.5); opacity: 0; filter: blur(20px); }
+    25%  { opacity: 1; filter: blur(0); }
+    100% { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+@keyframes diveIcon {
+    0%   { opacity: 0; transform: scale(0.2) rotate(-30deg); filter: blur(20px); }
+    50%  { opacity: 1; transform: scale(1.25) rotate(8deg); filter: blur(0); }
+    75%  { transform: scale(0.95) rotate(-3deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); filter: blur(0); }
+}
+@keyframes diveText {
+    0%   { opacity: 0; transform: translateY(30px); letter-spacing: 0.3em; filter: blur(8px); }
+    100% { opacity: 1; transform: translateY(0); letter-spacing: 0.05em; filter: blur(0); }
+}
+
+.room-dive {
+    position: fixed;
+    inset: 0;
+    z-index: 99997;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 26, 31, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overflow: hidden;
+    animation: diveExit 1.4s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+/* Le background coloré de la pièce qui s'expanse depuis le centre */
+.room-dive-bg {
+    position: absolute;
+    inset: 0;
+    transform-origin: center;
+    animation: diveBgPulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.room-dive-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 0 40px;
+}
+
+.room-dive-icon {
+    font-size: 8rem;
+    line-height: 1;
+    filter: drop-shadow(0 12px 32px rgba(0,0,0,0.30));
+    animation: diveIcon 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
+}
+
+.room-dive-text {
+    text-align: center;
+    animation: diveText 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
+
+.room-dive-eyebrow {
+    color: rgba(10, 26, 31, 0.65);
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-shadow: 0 1px 3px rgba(255,255,255,0.4);
+}
+
+.room-dive-title {
+    margin-top: 8px;
+    color: #0a1a1f;
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 8px rgba(255,255,255,0.5);
+}
+
 /* ══════════════ PAGE TRANSITION SPINNER ══════════════ */
 @keyframes ptOverlayOut {
-    0%, 75%   { opacity: 1; visibility: visible; pointer-events: all; }
+    0%, 70%   { opacity: 1; visibility: visible; pointer-events: all; }
     100%      { opacity: 0; visibility: hidden; pointer-events: none; }
 }
 @keyframes ptIconRoll {
     0%   { transform: translateX(0); }
-    100% { transform: translateX(-66.6%); }
+    100% { transform: translateX(-50%); }   /* 50% = pile la moitié du track dupliqué */
 }
 @keyframes ptCardPop {
     0%   { transform: scale(0.85); opacity: 0; }
-    50%  { transform: scale(1.04); opacity: 1; }
+    55%  { transform: scale(1.04); opacity: 1; }
     100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ptDots {
+    0%   { content: ""; }
+    25%  { content: "."; }
+    50%  { content: ".."; }
+    75%  { content: "..."; }
+    100% { content: ""; }
 }
 
 .page-transition {
@@ -1031,80 +1287,101 @@ div[data-baseweb="select"] > div:hover {
     align-items: center;
     justify-content: center;
     background:
-        radial-gradient(circle at 30% 40%, rgba(13, 148, 136, 0.18), transparent 60%),
-        rgba(248, 250, 250, 0.78);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    animation: ptOverlayOut 1.2s ease-out forwards;
+        radial-gradient(circle at 30% 40%, rgba(13, 148, 136, 0.20), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(248, 189, 69, 0.12), transparent 60%),
+        rgba(248, 250, 250, 0.82);
+    backdrop-filter: blur(12px) saturate(120%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+    animation: ptOverlayOut 1.4s ease-out forwards;
 }
+
 .page-transition-card {
-    padding: 28px 36px;
+    padding: 32px 44px;
     background: #ffffff;
-    border-radius: 22px;
-    border: 1px solid rgba(13, 148, 136, 0.16);
-    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.20);
+    border-radius: 26px;
+    border: 1px solid rgba(13, 148, 136, 0.18);
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.06),
+        0 14px 30px rgba(15, 23, 42, 0.10),
+        0 40px 80px rgba(15, 23, 42, 0.22);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
-    animation: ptCardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    gap: 18px;
+    animation: ptCardPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.pt-icons {
-    width: 130px;
-    height: 70px;
+
+/* WRAPPER : fenêtre visible (overflow hidden + mask) */
+.pt-icons-wrap {
+    width: 260px;
+    height: 86px;
     overflow: hidden;
-    position: relative;
     mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 82%, transparent 100%);
 }
-.pt-icons span {
-    display: inline-block;
-    width: 60px;
-    font-size: 2.6rem;
-    line-height: 70px;
-    text-align: center;
-    flex-shrink: 0;
-}
-.pt-icons {
+
+/* TRACK : ligne d'icônes qui défile (largeur = 12 icônes × 70px = 840px) */
+.pt-icons-track {
     display: flex;
-    animation: ptIconRoll 1.0s linear infinite;
-    width: 540px !important;
+    width: 840px;
+    height: 86px;
+    animation: ptIconRoll 3.2s linear infinite;
+    will-change: transform;
 }
+.pt-icons-track span {
+    flex: 0 0 70px;
+    height: 86px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.8rem;
+    line-height: 1;
+    filter: drop-shadow(0 4px 8px rgba(13, 148, 136, 0.20));
+}
+
 .pt-text {
     color: #0d9488;
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     font-weight: 900;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     position: relative;
+    min-width: 130px;
+    text-align: center;
 }
 .pt-text::after {
     content: "...";
     display: inline-block;
-    margin-left: 4px;
-    animation: ptDots 1.2s steps(4, end) infinite;
-    overflow: hidden;
-    width: 0;
-    vertical-align: bottom;
-}
-@keyframes ptDots {
-    0%   { width: 0; }
-    100% { width: 1em; }
+    width: 1em;
+    text-align: left;
+    animation: ptDots 1.2s steps(1, end) infinite;
 }
 
 /* ══════════════ ROOM DETAIL — scène par pièce ══════════════ */
-@keyframes timeWarpIn {
-    0%   { opacity: 0; transform: scale(1.15) translateZ(0); filter: blur(20px) saturate(1.4); }
-    40%  { opacity: 0.6; filter: blur(8px) saturate(1.2); }
-    100% { opacity: 1; transform: scale(1) translateZ(0); filter: blur(0) saturate(1); }
+/* Animation "Zoom dans la carte" : on rentre littéralement dedans */
+@keyframes zoomInCard {
+    0%   { opacity: 0; transform: scale(0.55) translateY(60px); filter: blur(28px); }
+    40%  { opacity: 0.85; transform: scale(0.96) translateY(8px); filter: blur(6px); }
+    70%  { opacity: 1; transform: scale(1.015) translateY(-2px); filter: blur(0); }
+    100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
 }
 @keyframes warpContentFade {
+    0%   { opacity: 0; transform: translateY(40px) scale(0.92); filter: blur(8px); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes pageLanding {
     0%   { opacity: 0; transform: translateY(30px); }
     100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes bgFloat {
     0%, 100% { background-position: 0% 50%, 100% 50%; }
     50%      { background-position: 100% 50%, 0% 50%; }
+}
+@keyframes iconBurst {
+    0%   { opacity: 0; transform: scale(0.3) rotate(-20deg); filter: blur(10px); }
+    50%  { opacity: 1; transform: scale(1.18) rotate(6deg); filter: blur(0); }
+    75%  { transform: scale(0.96) rotate(-2deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); filter: blur(0); }
 }
 
 .room-detail-scene {
@@ -1115,8 +1392,9 @@ div[data-baseweb="select"] > div:hover {
     margin: 8px 0 18px;
     background-size: 200% 200%;
     animation:
-        timeWarpIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both,
+        zoomInCard 0.95s cubic-bezier(0.22, 1, 0.36, 1) both,
         bgFloat 16s ease-in-out infinite;
+    transform-origin: center center;
 }
 
 /* Overlay glass au-dessus du gradient pour rendre le texte lisible */
@@ -1137,14 +1415,14 @@ div[data-baseweb="select"] > div:hover {
     align-items: center;
     gap: 28px;
     padding: 40px 44px;
-    animation: warpContentFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+    animation: warpContentFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
 }
 
 .room-detail-icon {
-    font-size: 5.5rem;
+    font-size: 6.2rem;
     line-height: 1;
-    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.18));
-    animation: warpContentFade 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s both;
+    filter: drop-shadow(0 10px 24px rgba(0,0,0,0.20));
+    animation: iconBurst 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s both;
 }
 
 .room-detail-info { flex: 1; }
@@ -1255,29 +1533,209 @@ div[data-baseweb="select"] > div:hover {
     line-height: 1.5;
 }
 
-/* CTA "Ouvrir <pièce> →" sous chaque card de pièce — style pill teal premium */
-.room-open-marker { height: 0; padding: 0; margin: 0; }
-[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] [data-testid="stButton"] button[kind="primary"],
-[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] button[data-testid="stBaseButton-primary"] {
-    margin-top: -8px !important;
+/* ══════════════ ROOM CELL — card cliquable entièrement ══════════════ */
+/* Cibles : seulement les st.container avec key="roomcell_..." (data-testid="st-key-roomcell_...") */
+
+[class*="st-key-roomcell_"] {
+    position: relative !important;
+    isolation: isolate;
+}
+
+/* Cible le wrapper qui CONTIENT le bouton (peu importe sa profondeur ou position) */
+[class*="st-key-roomcell_"] [data-testid="element-container"]:has([data-testid="stButton"]) {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 10;
+    pointer-events: none;
+}
+[class*="st-key-roomcell_"] [data-testid="stButton"] {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    pointer-events: auto;
+}
+[class*="st-key-roomcell_"] [data-testid="stButton"] button {
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    color: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    min-height: 0 !important;
+    pointer-events: auto;
+}
+[class*="st-key-roomcell_"] [data-testid="stButton"] button:hover {
+    background: transparent !important;
+    transform: none !important;
+}
+
+/* ── HOVER spectaculaire sur la card (uniquement la cellule survolée) ── */
+@keyframes shimmerSweep {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+}
+@keyframes hintBounce {
+    0%, 100% { transform: translateX(0); }
+    50%      { transform: translateX(4px); }
+}
+
+[class*="st-key-roomcell_"] .room-card-big {
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.32s ease;
+    z-index: 1;
+}
+
+/* Bande brillante qui balaie au hover */
+[class*="st-key-roomcell_"] .room-card-big::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -50%;
+    width: 50%;
+    background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.6) 50%,
+        transparent 100%);
+    transform: translateX(-100%);
+    pointer-events: none;
+    z-index: 2;
+}
+
+[class*="st-key-roomcell_"]:hover .room-card-big {
+    transform: translateY(-10px) scale(1.02);
+    border-color: rgba(13, 148, 136, 0.50) !important;
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.08),
+        0 24px 48px rgba(15, 23, 42, 0.18),
+        0 0 0 1px rgba(13, 148, 136, 0.20) inset;
+}
+[class*="st-key-roomcell_"]:hover .room-card-big::before {
+    animation: shimmerSweep 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Hint "Cliquer pour ouvrir" */
+.room-card-hint {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(13, 148, 136, 0.20);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    color: #0d9488;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.55;
+    transition: opacity 0.25s ease, gap 0.25s ease;
+}
+.hint-arrow {
+    display: inline-block;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+[class*="st-key-roomcell_"]:hover .room-card-hint {
+    opacity: 1;
+    gap: 10px;
+}
+[class*="st-key-roomcell_"]:hover .hint-arrow {
+    transform: translateX(6px);
+    animation: hintBounce 0.6s ease-in-out infinite;
+}
+
+/* ── MODE B (fallback) : hover direct sur .room-card-big sans container key ── */
+.room-card-big {
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition:
+        transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.32s ease;
+}
+.room-card-big::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -50%;
+    width: 50%;
+    background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.6) 50%,
+        transparent 100%);
+    transform: translateX(-100%);
+    pointer-events: none;
+    z-index: 2;
+}
+.room-card-big:hover {
+    transform: translateY(-10px) scale(1.02);
+    border-color: rgba(13, 148, 136, 0.50) !important;
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.08),
+        0 24px 48px rgba(15, 23, 42, 0.18),
+        0 0 0 1px rgba(13, 148, 136, 0.20) inset;
+}
+.room-card-big:hover::before {
+    animation: shimmerSweep 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* CTA "Ouvrir <pièce> →" en mode B */
+.roomcta-marker { height: 0; padding: 0; margin: 0; }
+[data-testid="element-container"]:has(.roomcta-marker) + [data-testid="element-container"] button[kind="primary"],
+[data-testid="element-container"]:has(.roomcta-marker) + [data-testid="element-container"] button[data-testid="stBaseButton-primary"] {
+    margin-top: -10px !important;
     width: 100% !important;
     background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
     color: #ffffff !important;
     border: 0 !important;
     border-radius: 12px !important;
-    box-shadow: 0 8px 22px rgba(15, 118, 110, 0.28) !important;
+    box-shadow: 0 10px 26px rgba(15, 118, 110, 0.32) !important;
     font-weight: 800 !important;
     font-size: 0.92rem !important;
-    letter-spacing: 0.01em !important;
-    padding: 12px 18px !important;
-    min-height: 44px !important;
+    padding: 14px 18px !important;
+    min-height: 48px !important;
     transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
 }
-[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] [data-testid="stButton"] button[kind="primary"]:hover,
-[data-testid="element-container"]:has(.room-open-marker) + [data-testid="element-container"] button[data-testid="stBaseButton-primary"]:hover {
+[data-testid="element-container"]:has(.roomcta-marker) + [data-testid="element-container"] button:hover {
     background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
-    transform: translateY(-2px) !important;
-    box-shadow: 0 12px 30px rgba(15, 118, 110, 0.36) !important;
+    transform: translateY(-3px) !important;
+    box-shadow: 0 14px 34px rgba(15, 118, 110, 0.42) !important;
+}
+
+/* Hint au-dessus du bouton (mode A) */
+.room-card-hint-outer {
+    margin-top: -8px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    color: #0d9488;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.55;
+    transition: opacity 0.25s ease, gap 0.25s ease;
+}
+[class*="st-key-roomcell_"]:hover .room-card-hint-outer {
+    opacity: 1;
+    gap: 10px;
 }
 
 /* ══════════════ PAGE-HERO (titre de page) ══════════════ */
@@ -2753,6 +3211,7 @@ def fetch_indoor(room: str, hours: int) -> pd.DataFrame:
 def fetch_weather(hours: int) -> pd.DataFrame:
     client = get_bq_client()
     project, dataset = get_project_dataset()
+    # Filtre les rows polluées : 0.0°C bidon ou erreurs API renvoyées par le M5Stack
     query = f"""
         SELECT
             event_time,
@@ -2765,6 +3224,12 @@ def fetch_weather(hours: int) -> pd.DataFrame:
             forecast_day_3
         FROM `{project}.{dataset}.weather_readings`
         WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL {int(hours)} HOUR)
+          AND outdoor_temp IS NOT NULL
+          AND outdoor_temp != 0
+          AND weather_main NOT IN ('API ERR', 'No WiFi', '--', '')
+          AND weather_main NOT LIKE 'OSError%'
+          AND weather_main NOT LIKE 'HTTP %'
+          AND weather_main NOT LIKE 'PARSE %'
         ORDER BY event_time ASC
         LIMIT 2500
     """
@@ -3294,14 +3759,17 @@ def render_hero(
         outdoor_temp = weather.get("outdoor_temp")
         location = str(weather.get("location") or "Genève")
 
-    last_sync = fmt_time(indoor.get("timestamp")) if indoor is not None else "aucune donnée"
+    last_sync = fmt_time(indoor.get("timestamp")) if indoor is not None else "—"
     stage_class = weather_stage_class(weather_desc)
     score_text = "—" if score is None else f"{score}/100"
 
-    # Chip de fraîcheur (optionnel)
+    # Chip de fraîcheur : on intègre l'heure de la dernière mesure quand pertinent
     freshness_chip = ""
     if freshness is not None:
-        fc = html.escape(freshness.label)
+        label = freshness.label
+        if freshness.level in ("stale", "offline") and last_sync and last_sync != "—":
+            label = f"{label} à {last_sync}"
+        fc = html.escape(label)
         freshness_chip = (
             f'<span class="chip" style="border-color:{freshness.chip_border};'
             f'color:{freshness.chip_color};font-weight:800;">{fc}</span>'
@@ -3320,9 +3788,6 @@ def render_hero(
                     </div>
                 </div>
                 <div class="hero-chips">
-                    <span class="chip">Pièce : {e(room_label)}</span>
-                    <span class="chip">Période : {e(range_label)}</span>
-                    <span class="chip">Dernière mesure : {e(last_sync)}</span>
                     <span class="chip">Confort : {e(status)} · {e(score_text)}</span>
                     {freshness_chip}
                 </div>
@@ -4253,6 +4718,99 @@ def render_top_room_quip(all_indoor: pd.DataFrame):
     )
 
 
+def render_m5stack_features():
+    """Présente ce que fait le M5Stack avec une illustration SVG flottante."""
+    # textwrap.dedent retire l'indentation commune → Markdown rend l'HTML proprement
+    html_block = textwrap.dedent("""
+<div class="m5-features">
+            <!-- Illustration M5Stack à gauche -->
+            <div class="m5-device-wrap">
+                <div class="m5-glow"></div>
+                <svg class="m5-device" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="m5Body" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#2a2f38"/>
+                            <stop offset="100%" stop-color="#0f1116"/>
+                        </linearGradient>
+                        <linearGradient id="m5Screen" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fb7185"/>
+                            <stop offset="50%" stop-color="#fbbf24"/>
+                            <stop offset="100%" stop-color="#34d399"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Corps du M5Stack Core2 -->
+                    <rect x="30" y="30" width="140" height="150" rx="14" fill="url(#m5Body)" stroke="#1a1d24" stroke-width="2"/>
+                    <!-- Écran -->
+                    <rect x="44" y="44" width="112" height="100" rx="6" fill="#0a0b0e"/>
+                    <!-- Contenu écran : "MAISON" + valeurs -->
+                    <text x="100" y="62" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" font-weight="900" fill="#34d399">MAISON</text>
+                    <text x="100" y="93" text-anchor="middle" font-family="Inter, sans-serif" font-size="26" font-weight="900" fill="#ffffff" class="m5-temp">22°</text>
+                    <text x="100" y="113" text-anchor="middle" font-family="Inter, sans-serif" font-size="8" font-weight="700" fill="#fbbf24">SALON</text>
+                    <text x="100" y="130" text-anchor="middle" font-family="Inter, sans-serif" font-size="7" font-weight="600" fill="#5eead4">CO2 · 432 ppm</text>
+                    <!-- 3 boutons en bas -->
+                    <circle cx="64" cy="160" r="6" fill="#3a3f48" stroke="#1a1d24"/>
+                    <circle cx="100" cy="160" r="6" fill="#3a3f48" stroke="#1a1d24"/>
+                    <circle cx="136" cy="160" r="6" fill="#3a3f48" stroke="#1a1d24"/>
+                    <!-- LED status -->
+                    <circle cx="170" cy="40" r="3" fill="#34d399" class="m5-led"/>
+                    <!-- Logo M5 -->
+                    <text x="100" y="195" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" font-weight="900" fill="#fbbf24" letter-spacing="2">M5 STACK</text>
+                    <!-- Ondes WiFi (3 arcs) -->
+                    <g class="m5-waves" transform="translate(160, 30)">
+                        <path d="M0,18 A18 18 0 0 1 18,0" stroke="#34d399" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.85"/>
+                        <path d="M4,22 A14 14 0 0 1 22,4" stroke="#34d399" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+                        <path d="M8,26 A10 10 0 0 1 26,8" stroke="#34d399" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.4"/>
+                    </g>
+                    <!-- Ondes son alarme (côté gauche, ressort sur "alarme CO2") -->
+                    <g class="m5-sound" transform="translate(20, 100)">
+                        <path d="M10,-10 A14 14 0 0 0 10,10" stroke="#fb7185" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+                        <path d="M4,-14 A20 20 0 0 0 4,14" stroke="#fb7185" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.4"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Features à droite -->
+            <div class="m5-features-list">
+                <div class="m5-features-title">
+                    <span class="eyebrow">Que fait le M5Stack ?</span>
+                    <div class="m5-features-headline">Un compagnon de pièce intelligent</div>
+                </div>
+                <div class="m5-feature">
+                    <div class="m5-feat-icon">🗣️</div>
+                    <div>
+                        <div class="m5-feat-title">Annonce vocale à votre arrivée</div>
+                        <div class="m5-feat-text">Quand vous entrez dans une pièce, le M5Stack <b>annonce à voix haute</b> la <b>température</b>, l'<b>humidité</b> et la <b>qualité de l'air</b> autour de vous.</div>
+                    </div>
+                </div>
+                <div class="m5-feature">
+                    <div class="m5-feat-icon">🚨</div>
+                    <div>
+                        <div class="m5-feat-title">Alarme CO₂ avec voix</div>
+                        <div class="m5-feat-text">Si le <b>CO₂ dépasse 1200&nbsp;ppm</b>, l'écran clignote en rouge, un bip d'alarme retentit et une <b>voix vous demande d'ouvrir la fenêtre</b>.</div>
+                    </div>
+                </div>
+                <div class="m5-feature">
+                    <div class="m5-feat-icon">🎙️</div>
+                    <div>
+                        <div class="m5-feat-title">Assistant vocal intégré</div>
+                        <div class="m5-feat-text">Appuyez sur le bouton dédié pour poser une question à voix haute. Le M5Stack <b>écoute, comprend et répond</b> via le cloud.</div>
+                    </div>
+                </div>
+                <div class="m5-feature">
+                    <div class="m5-feat-icon">☁️</div>
+                    <div>
+                        <div class="m5-feat-title">Connecté au cloud en temps réel</div>
+                        <div class="m5-feat-text">Toutes les mesures sont envoyées sur <b>BigQuery</b> et la météo de Genève est récupérée via <b>OpenWeather</b>.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+""")
+    # Force tous les lignes en colonne 0 pour éviter le bug Markdown "code block"
+    html_block = "\n".join(line.lstrip() for line in html_block.splitlines())
+    st.markdown(html_block, unsafe_allow_html=True)
+
+
 def page_accueil(data, selected_room, room_labels, selected_range, hours):
     eff_indoor = data["eff_indoor"]
     eff_weather = data["eff_weather"]
@@ -4275,6 +4833,9 @@ def page_accueil(data, selected_room, room_labels, selected_range, hours):
         room_labels[selected_room], selected_range,
         freshness=freshness,
     )
+
+    # ── Capacités du M5Stack (illustration + features) ───────────────────────
+    render_m5stack_features()
 
     # ── Bannière offline (uniquement si fenêtre courte et pas de données) ────
     if freshness.level in ("offline", "stale") and hours <= 24:
@@ -4468,6 +5029,27 @@ def page_tendances(data, selected_room, room_labels, selected_range, hours):
 # ════════════════════════════════════════════════════════════
 #                PAGE : PIÈCES (drill-down)
 # ════════════════════════════════════════════════════════════
+# Détecte si st.container() accepte le paramètre `key` (Streamlit >= 1.41)
+# On combine 2 méthodes (inspect peut être trompeur sur les décorateurs Streamlit) :
+#   1) version directe via st.__version__
+#   2) fallback try/except à la première utilisation
+def _detect_container_key_support() -> bool:
+    try:
+        parts = str(st.__version__).split(".")
+        major = int(parts[0]); minor = int(parts[1])
+        if (major, minor) >= (1, 41):
+            return True
+    except Exception:
+        pass
+    try:
+        import inspect as _inspect
+        return "key" in _inspect.signature(st.container).parameters
+    except Exception:
+        return False
+
+_STREAMLIT_CONTAINER_HAS_KEY = _detect_container_key_support()
+
+
 def page_pieces(data, selected_room, room_labels, selected_range, hours):
     all_indoor = data["all_indoor"]
     eff_all_indoor = data["eff_all_indoor"]
@@ -4529,34 +5111,52 @@ def page_pieces(data, selected_room, room_labels, selected_range, hours):
                 '</div>'
             )
 
+        room_slug = ''.join(c if c.isalnum() else '_' for c in room.lower())
+        card_html = f"""
+<div class="room-card room-card-big room-card-{tone}">
+    <div class="room-top">
+        <div>
+            <div class="room-name">{icon}&nbsp;&nbsp;{e(room)}</div>
+            <div class="card-note">{e(status)} · {e(fmt_time(row['last_seen']))}</div>
+        </div>
+        <div class="room-score room-score-{tone}">{score_value}</div>
+    </div>
+    <div class="progress"><span style="width:{score_value}%"></span></div>
+    <div class="card-note room-metrics">
+        🌡️ {fmt_num(row.get('temp'), '°C')}
+        &nbsp;·&nbsp; 💧 {fmt_num(row.get('humidity'), '%')}
+        &nbsp;·&nbsp; 👣 {motion}
+    </div>
+    {reco_html}
+</div>
+"""
+
+        # On intègre le hint DANS la card pour que TOUT soit dans un seul element-container
+        card_html_with_hint = card_html.replace(
+            '</div>\n',  # avant le </div> final de room-card
+            '<div class="room-card-hint"><span class="hint-text">Cliquer pour ouvrir</span><span class="hint-arrow">→</span></div></div>\n',
+            1,
+        ) if card_html.endswith('</div>\n') else card_html.rsplit('</div>', 1)[0] + \
+            '<div class="room-card-hint"><span class="hint-text">Cliquer pour ouvrir</span><span class="hint-arrow">→</span></div></div>'
+
         with cols[idx % len(cols)]:
-            st.markdown(
-                f"""
-                <div class="room-card room-card-big room-card-{tone}">
-                    <div class="room-top">
-                        <div>
-                            <div class="room-name">{icon}&nbsp;&nbsp;{e(room)}</div>
-                            <div class="card-note">{e(status)} · {e(fmt_time(row['last_seen']))}</div>
-                        </div>
-                        <div class="room-score room-score-{tone}">{score_value}</div>
-                    </div>
-                    <div class="progress"><span style="width:{score_value}%"></span></div>
-                    <div class="card-note room-metrics">
-                        🌡️ {fmt_num(row.get('temp'), '°C')}
-                        &nbsp;·&nbsp; 💧 {fmt_num(row.get('humidity'), '%')}
-                        &nbsp;·&nbsp; 👣 {motion}
-                    </div>
-                    {reco_html}
-                </div>
-                <div class="room-open-marker"></div>
-                """,
-                unsafe_allow_html=True,
-            )
-            # CTA pleine largeur stylé en "Ouvrir →"
-            if st.button(f"Ouvrir {room} →", key=f"open_room_{room}", use_container_width=True, type="primary"):
-                st.session_state.room_detail = room
-                st.session_state.page = "room_detail"
-                st.rerun()
+            if _STREAMLIT_CONTAINER_HAS_KEY:
+                # ── MODE A : clic-anywhere via container key (Streamlit ≥ 1.41)
+                with st.container(key=f"roomcell_{room_slug}_{idx}"):
+                    st.markdown(card_html_with_hint, unsafe_allow_html=True)
+                    if st.button(" ", key=f"open_room_{room_slug}_{idx}", use_container_width=True):
+                        st.session_state.room_detail = room
+                        st.session_state.page = "room_detail"
+                        st.rerun()
+            else:
+                # ── MODE B : fallback — CTA bouton visible (Streamlit ancien)
+                st.markdown(card_html_with_hint, unsafe_allow_html=True)
+                st.markdown('<div class="roomcta-marker"></div>', unsafe_allow_html=True)
+                if st.button(f"Ouvrir {room} →", key=f"open_room_{room_slug}_{idx}",
+                             use_container_width=True, type="primary"):
+                    st.session_state.room_detail = room
+                    st.session_state.page = "room_detail"
+                    st.rerun()
 
 
 # ════════════════════════════════════════════════════════════
@@ -4928,14 +5528,16 @@ ANIMATED_BG_HTML = """
 </div>
 """
 
-# Spinner de transition — défile les icônes des pièces, s'auto-cache en 1.1s
+# Spinner de transition — défile les icônes des pièces, s'auto-cache en 1.3s
+# Structure : wrap (fenêtre fixe, overflow hidden) > track (largeur double, anim)
 PAGE_TRANSITION_HTML = """
 <div class="page-transition">
   <div class="page-transition-card">
-    <div class="pt-icons">
-      <span>🛋️</span><span>🛏️</span><span>🍳</span>
-      <span>💻</span><span>🌿</span><span>🏠</span>
-      <span>🛋️</span><span>🛏️</span><span>🍳</span>
+    <div class="pt-icons-wrap">
+      <div class="pt-icons-track">
+        <span>🛋️</span><span>🛏️</span><span>🍳</span><span>💻</span><span>🌿</span><span>🏠</span>
+        <span>🛋️</span><span>🛏️</span><span>🍳</span><span>💻</span><span>🌿</span><span>🏠</span>
+      </div>
     </div>
     <div class="pt-text">Chargement</div>
   </div>
@@ -4955,14 +5557,38 @@ def main():
         else:
             st.markdown(_build_splash_html(), unsafe_allow_html=True)
 
-    # ── Spinner de transition entre pages (si la page a changé) ──
+    # ── Transition entre pages : générique OU immersive vers room_detail ──
     current_page_key = get_current_page()
+    room_detail_target = None
     if current_page_key == "room_detail":
-        current_page_key = f"room_detail::{st.session_state.get('room_detail', '')}"
+        room_detail_target = st.session_state.get('room_detail', '')
+        current_page_key = f"room_detail::{room_detail_target}"
     prev = st.session_state.get("_last_page_for_transition")
     if prev is not None and prev != current_page_key:
-        # On vient de changer de page → spinner overlay 1.1s
-        st.markdown(PAGE_TRANSITION_HTML, unsafe_allow_html=True)
+        if room_detail_target:
+            # Transition immersive — on plonge dans la pièce avec son thème
+            theme = ROOM_THEMES.get(room_detail_target, {
+                "bg": "linear-gradient(135deg, #0d9488 0%, #115e59 100%)",
+                "icon": "🏠",
+            })
+            st.markdown(
+                f"""
+                <div class="room-dive">
+                    <div class="room-dive-bg" style="background:{theme['bg']};"></div>
+                    <div class="room-dive-content">
+                        <div class="room-dive-icon">{theme['icon']}</div>
+                        <div class="room-dive-text">
+                            <div class="room-dive-eyebrow">VOUS ENTREZ DANS</div>
+                            <div class="room-dive-title">{e(room_detail_target)}</div>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            # Transition générique (entre Accueil/Tendances/Pièces/Météo)
+            st.markdown(PAGE_TRANSITION_HTML, unsafe_allow_html=True)
     st.session_state["_last_page_for_transition"] = current_page_key
 
     # ── Données disponibles ─────────────────────────────────────
