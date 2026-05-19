@@ -76,7 +76,9 @@ html, body, .stApp {
 .stApp {
     background:
         linear-gradient(180deg, #fbfdfc 0%, #f4f8f6 50%, #eef5f2 100%) !important;
+    overflow-x: hidden;
 }
+html, body { overflow-x: hidden; }
 
 /* Overlay animé global — fixed derrière tout, n'attrape pas les clics */
 .app-bg {
@@ -85,50 +87,52 @@ html, body, .stApp {
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    contain: strict;
 }
 .app-bg-orb {
     position: absolute;
     border-radius: 50%;
     filter: blur(80px);
-    opacity: 0.55;
+    opacity: 0.75;
+    transform: translateZ(0);
     will-change: transform;
 }
 .app-bg-orb-1 {
-    width: 520px; height: 520px;
+    width: 560px; height: 560px;
     background: radial-gradient(circle, #14b8a6 0%, transparent 70%);
-    top: -120px; left: -120px;
+    top: -140px; left: -140px;
     animation: orbDrift1 22s ease-in-out infinite;
 }
 .app-bg-orb-2 {
-    width: 620px; height: 620px;
+    width: 640px; height: 640px;
     background: radial-gradient(circle, #fbbf24 0%, transparent 70%);
-    top: 40%; right: -180px;
+    top: 40%; right: -200px;
     animation: orbDrift2 28s ease-in-out infinite;
-    opacity: 0.40;
+    opacity: 0.55;
 }
 .app-bg-orb-3 {
-    width: 560px; height: 560px;
+    width: 580px; height: 580px;
     background: radial-gradient(circle, #5eead4 0%, transparent 70%);
-    bottom: -160px; left: 30%;
+    bottom: -180px; left: 28%;
     animation: orbDrift3 32s ease-in-out infinite;
-    opacity: 0.45;
+    opacity: 0.65;
 }
 @keyframes orbDrift1 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    33%      { transform: translate(80px, 60px) scale(1.10); }
-    66%      { transform: translate(40px, 120px) scale(0.95); }
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    33%      { transform: translate3d(80px, 60px, 0) scale(1.10); }
+    66%      { transform: translate3d(40px, 120px, 0) scale(0.95); }
 }
 @keyframes orbDrift2 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50%      { transform: translate(-120px, -80px) scale(1.12); }
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50%      { transform: translate3d(-120px, -80px, 0) scale(1.12); }
 }
 @keyframes orbDrift3 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    33%      { transform: translate(-60px, -80px) scale(1.08); }
-    66%      { transform: translate(80px, -40px) scale(1.04); }
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    33%      { transform: translate3d(-60px, -80px, 0) scale(1.08); }
+    66%      { transform: translate3d(80px, -40px, 0) scale(1.04); }
 }
 
-/* Grille néon subtile en arrière-plan (texture tech) */
+/* Grille néon subtile (sans vignette blanche qui blanchit les orbes) */
 .app-bg-grid {
     position: absolute;
     inset: 0;
@@ -136,8 +140,26 @@ html, body, .stApp {
         linear-gradient(rgba(13, 148, 136, 0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgba(13, 148, 136, 0.04) 1px, transparent 1px);
     background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
-    -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+    opacity: 0.7;
+}
+
+/* Coupe toutes les animations de fond sur tactile / réduction mouvement */
+@media (max-width: 900px), (hover: none), (prefers-reduced-motion: reduce) {
+    .app-bg-orb { animation: none !important; }
+}
+
+/* ══════════════ PERF SCROLL : zéro backdrop-filter ══════════════
+   Chaque backdrop-filter force un re-blur du contenu sous la card à chaque
+   repaint de scroll → c'est LE plus gros killer de fluidité. On les retire
+   en masse et on compense avec une opacité un peu plus haute sur les fonds. */
+.grid-card, .verdict-card, .forecast-card, .room-card-big,
+.fp-label, .freq-wrap, .maison-legend-wrap,
+.weather-scene-card, .room-detail-overlay,
+.room-compass-card, .reco-card, .mv-glass,
+.chatbot-fab, .chatbot-pop,
+[class*="st-key-roomcell_"] > div {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
 /* Le contenu doit passer au-dessus du fond animé */
@@ -155,8 +177,16 @@ div[data-testid="collapsedControl"] {
 
 .block-container {
     max-width: 1420px;
-    padding: 24px 32px 48px !important;
+    padding: 0 32px 48px !important;
 }
+/* Streamlit ajoute son propre padding-top via .stMainBlockContainer / stAppViewContainer */
+.stApp > div, .stAppViewContainer, .stMainBlockContainer,
+section.main > div.block-container,
+[data-testid="stMainBlockContainer"],
+[data-testid="stAppViewBlockContainer"] {
+    padding-top: 0 !important;
+}
+section.main { padding-top: 0 !important; }
 
 /* Base widgets */
 .stSelectbox label,
@@ -1357,6 +1387,146 @@ div[data-baseweb="select"] > div:hover {
     animation: ptDots 1.2s steps(1, end) infinite;
 }
 
+/* ══════════════ PLAN DE LA MAISON (page Maison) ══════════════ */
+@keyframes fpRoomBreathe {
+    0%, 100% { filter: saturate(1) brightness(1); }
+    50%      { filter: saturate(1.20) brightness(1.06); }
+}
+@keyframes fpIconFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+}
+@keyframes fpAlertPulse {
+    0%, 100% { box-shadow: inset 0 0 0 4px #c24135, 0 0 0 0 rgba(194, 65, 53, 0.4); }
+    50%      { box-shadow: inset 0 0 0 4px #c24135, 0 0 0 12px rgba(194, 65, 53, 0); }
+}
+
+/* ── Card extérieure (papier architecte) ── */
+.floorplan-card {
+    position: relative;
+    margin: 8px 0 22px;
+    padding: 24px 28px 28px;
+    background: #f8f9f4;
+    border: 2px solid rgba(13, 148, 136, 0.18);
+    border-radius: 18px;
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.05),
+        0 16px 40px rgba(15, 23, 42, 0.10);
+    animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    overflow: hidden;
+}
+.floorplan-card::before,
+.floorplan-card::after {
+    content: "";
+    position: absolute;
+    width: 28px; height: 28px;
+    border: 2px solid #1a2530;
+    pointer-events: none;
+}
+.floorplan-card::before { top: 12px; left: 12px; border-right: 0; border-bottom: 0; }
+.floorplan-card::after  { bottom: 12px; right: 12px; border-left: 0; border-top: 0; }
+
+.floorplan-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 18px;
+    padding: 0 12px;
+}
+.floorplan-title {
+    font-size: 0.88rem;
+    font-weight: 900;
+    letter-spacing: 0.32em;
+    color: #1a2530;
+}
+.floorplan-sub {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.10em;
+    color: var(--muted);
+}
+
+/* ── Blueprint : fond papier + cadre mural ── */
+.floorplan-blueprint {
+    position: relative;
+    padding: 18px;
+    background:
+        linear-gradient(rgba(13, 148, 136, 0.10) 1px, transparent 1px) 0 0 / 20px 20px,
+        linear-gradient(90deg, rgba(13, 148, 136, 0.10) 1px, transparent 1px) 0 0 / 20px 20px,
+        #f0eee4;
+    border: 3px solid rgba(26, 37, 48, 0.18);
+    border-radius: 12px;
+    box-shadow: inset 0 2px 12px rgba(26, 37, 48, 0.08);
+}
+
+/* Le SVG plan */
+.floorplan {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Pièce SVG : hover */
+.fp-room {
+    cursor: pointer;
+    transition: filter 0.3s ease, transform 0.3s ease;
+    transform-origin: center center;
+}
+.fp-room:hover {
+    filter: brightness(1.08) drop-shadow(0 8px 18px rgba(15, 23, 42, 0.25));
+}
+
+/* Animations : pulse heatmap subtil sur les pièces */
+.fp-room rect:first-child {
+    animation: fpRoomBreathe 5s ease-in-out infinite;
+}
+.fp-room:nth-of-type(2) rect:first-child { animation-delay: 0.6s; }
+.fp-room:nth-of-type(3) rect:first-child { animation-delay: 1.2s; }
+.fp-room:nth-of-type(4) rect:first-child { animation-delay: 1.8s; }
+.fp-room:nth-of-type(5) rect:first-child { animation-delay: 2.4s; }
+
+/* Pièce chaude (alerte) — clignote rouge */
+.fp-room-hot rect:first-child {
+    animation: fpRoomBreathe 5s ease-in-out infinite,
+               fpAlertPulse 1.6s ease-in-out infinite;
+}
+@keyframes fpAlertPulse {
+    0%, 100% { filter: saturate(1.2) brightness(1.05); }
+    50%      { filter: saturate(1.5) brightness(1.18) drop-shadow(0 0 20px rgba(239, 68, 68, 0.6)); }
+}
+
+/* Légende thermique en bas */
+.floorplan-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px auto 0;
+    padding: 10px 18px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(26, 37, 48, 0.18);
+    border-radius: 10px;
+    width: fit-content;
+    box-shadow: 0 2px 8px rgba(26, 37, 48, 0.06);
+}
+.fp-legend-label {
+    font-size: 0.84rem;
+    font-weight: 900;
+    color: #1a2530;
+    letter-spacing: 0.05em;
+}
+.fp-legend-bar {
+    width: 240px;
+    height: 14px;
+    border-radius: 7px;
+    background: linear-gradient(90deg,
+        rgb(96, 165, 250)  0%,
+        rgb(52, 211, 153) 33%,
+        rgb(251, 191, 36) 66%,
+        rgb(239, 68, 68) 100%);
+    border: 1.5px solid #1a2530;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
 /* ══════════════ ROOM DETAIL — scène par pièce ══════════════ */
 /* Animation "Zoom dans la carte" : on rentre littéralement dedans */
 @keyframes zoomInCard {
@@ -1531,6 +1701,51 @@ div[data-baseweb="select"] > div:hover {
 .room-card-big .reco-item {
     font-size: 0.88rem;
     line-height: 1.5;
+}
+
+/* ══════════════ MAISON — légende thermique sous le plan ══════════════ */
+.maison-legend-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: center;
+    margin: 18px auto 8px;
+    padding: 12px 22px;
+    max-width: 620px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+}
+.maison-legend-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #475569;
+    letter-spacing: 0.04em;
+}
+.maison-legend-bar {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg,
+        #2563eb 0%,
+        #06b6d4 25%,
+        #16a34a 45%,
+        #eab308 70%,
+        #f97316 88%,
+        #dc2626 100%);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.10);
+}
+.maison-legend-hint {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0d9488;
+    margin-left: 8px;
+    white-space: nowrap;
+}
+@media (max-width: 640px) {
+    .maison-legend-hint { display: none; }
 }
 
 /* ══════════════ ROOM CELL — card cliquable entièrement ══════════════ */
@@ -3650,6 +3865,7 @@ def generate_insights(indoor_df: pd.DataFrame, all_indoor: pd.DataFrame, weather
 # ════════════════════════════════════════════════════════════
 PAGES = [
     ("accueil",   "Accueil"),
+    ("maison",    "Maison"),
     ("tendances", "Tendances"),
     ("pieces",    "Pièces"),
     ("meteo",     "Météo"),
@@ -4191,6 +4407,169 @@ def render_motion_chart(df: pd.DataFrame):
     fig.update_layout(**chart_layout("", 285, margin_l=85))
     fig.update_yaxes(tickvals=[0, 1], ticktext=["calme", "mouvement"], range=[0, 1.15])
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, theme=None)
+
+
+def render_room_frequentation_chart(df: pd.DataFrame):
+    """Classement design des pièces les plus fréquentées (barres horizontales animées)."""
+    if df.empty or "motion_detected" not in df.columns or "room" not in df.columns:
+        st.info("Pas de données de présence pour classer les pièces.")
+        return
+
+    grouped = (
+        df.assign(motion=df["motion_detected"].astype(int))
+          .groupby("room", as_index=False)["motion"].sum()
+          .rename(columns={"motion": "count"})
+          .sort_values("count", ascending=False)
+    )
+    grouped = grouped[grouped["count"] > 0]
+    if grouped.empty:
+        st.info("Aucun mouvement détecté sur cette période.")
+        return
+
+    total = float(grouped["count"].sum()) or 1.0
+    max_count = float(grouped["count"].max()) or 1.0
+    medals = ["🥇", "🥈", "🥉"]
+    rows_html = []
+    for idx, row in enumerate(grouped.itertuples(index=False)):
+        room = str(row.room)
+        count = int(row.count)
+        pct_total = 100.0 * count / total
+        pct_bar   = 100.0 * count / max_count
+        medal = medals[idx] if idx < 3 else f"<span class='freq-rank'>#{idx + 1}</span>"
+        top_cls = "freq-top" if idx == 0 else ""
+        rows_html.append(
+            f"""
+            <div class="freq-row {top_cls}">
+                <div class="freq-name">
+                    <span class="freq-medal">{medal}</span>
+                    <span class="freq-roomname">{e(room)}</span>
+                </div>
+                <div class="freq-track">
+                    <div class="freq-bar" style="--w:{pct_bar:.1f}%;">
+                        <span class="freq-count">{count}</span>
+                    </div>
+                </div>
+                <div class="freq-pct">{pct_total:.0f}%</div>
+            </div>
+            """
+        )
+
+    html_block = f"""
+<style>
+.freq-wrap {{
+    background: linear-gradient(160deg, rgba(255,255,255,0.85), rgba(244,253,251,0.65));
+    border: 1px solid rgba(13, 148, 136, 0.14);
+    border-radius: 22px;
+    padding: 22px 26px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08),
+                inset 0 1px 0 rgba(255,255,255,0.7);
+    backdrop-filter: blur(8px);
+}}
+.freq-head {{
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 18px;
+}}
+.freq-title {{
+    font-size: 0.95rem; font-weight: 900; letter-spacing: 0.06em;
+    color: #0f172a; text-transform: uppercase;
+}}
+.freq-total {{
+    font-size: 0.78rem; font-weight: 800; color: #0d9488;
+    background: rgba(13, 148, 136, 0.10);
+    padding: 4px 10px; border-radius: 999px;
+}}
+.freq-row {{
+    display: grid;
+    grid-template-columns: 150px 1fr 60px;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0;
+}}
+.freq-row + .freq-row {{ border-top: 1px dashed rgba(15, 23, 42, 0.06); }}
+.freq-name {{
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 800; color: #0a1a1f; font-size: 0.92rem;
+}}
+.freq-medal {{ font-size: 1.15rem; }}
+.freq-rank {{
+    font-size: 0.72rem; font-weight: 900;
+    color: #64748b; background: rgba(100, 116, 139, 0.12);
+    padding: 2px 7px; border-radius: 8px;
+}}
+.freq-track {{
+    position: relative;
+    height: 22px;
+    background: rgba(15, 23, 42, 0.05);
+    border-radius: 999px;
+    overflow: hidden;
+}}
+.freq-bar {{
+    height: 100%;
+    width: var(--w);
+    border-radius: 999px;
+    background: linear-gradient(90deg, #06b6d4 0%, #0d9488 45%, #14b8a6 80%, #34d399 100%);
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.30),
+                inset 0 1px 0 rgba(255,255,255,0.45);
+    position: relative;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 10px;
+    animation: freqGrow 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    overflow: hidden;
+}}
+.freq-bar::after {{
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(120deg,
+        transparent 0%, transparent 38%,
+        rgba(255,255,255,0.45) 50%,
+        transparent 62%, transparent 100%);
+    background-size: 220% 100%;
+    animation: freqShine 3.4s ease-in-out infinite;
+    pointer-events: none;
+}}
+.freq-count {{
+    position: relative; z-index: 2;
+    font-size: 0.78rem; font-weight: 900; color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}}
+.freq-row.freq-top .freq-bar {{
+    background: linear-gradient(90deg, #f59e0b 0%, #f97316 45%, #ef4444 80%, #ec4899 100%);
+    box-shadow: 0 6px 20px rgba(249, 115, 22, 0.45),
+                inset 0 1px 0 rgba(255,255,255,0.5);
+}}
+.freq-row.freq-top .freq-roomname {{
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+}}
+.freq-pct {{
+    text-align: right; font-weight: 900; color: #0d9488;
+    font-size: 0.95rem;
+}}
+@keyframes freqGrow {{
+    from {{ width: 0; }}
+    to   {{ width: var(--w); }}
+}}
+@keyframes freqShine {{
+    0%, 100% {{ background-position: -120% 0; }}
+    50%      {{ background-position:  220% 0; }}
+}}
+@media (max-width: 640px) {{
+    .freq-row {{ grid-template-columns: 110px 1fr 50px; gap: 8px; }}
+    .freq-name {{ font-size: 0.82rem; }}
+}}
+</style>
+<div class="freq-wrap">
+    <div class="freq-head">
+        <span class="freq-title">🏆 Classement présence</span>
+        <span class="freq-total">{int(total)} passages cumulés</span>
+    </div>
+    {''.join(rows_html)}
+</div>
+"""
+    if hasattr(st, "html"):
+        st.html(html_block)
+    else:
+        st.markdown(html_block, unsafe_allow_html=True)
 
 
 def render_forecasts(weather_df: pd.DataFrame, fallback_weather_df: pd.DataFrame | None = None):
@@ -5079,6 +5458,14 @@ def page_tendances(data, selected_room, room_labels, selected_range, hours):
         st.markdown('<div class="section-label">Présence détectée</div>', unsafe_allow_html=True)
         render_motion_chart(indoor_df)
 
+    # ── Graphe 3bis : Classement des pièces les plus fréquentées ───
+    if not eff_all_indoor.empty and "motion_detected" in eff_all_indoor.columns:
+        st.markdown(
+            '<div class="section-label">Pièces les plus fréquentées</div>',
+            unsafe_allow_html=True,
+        )
+        render_room_frequentation_chart(eff_all_indoor)
+
     # ── Graphe 4 : Intérieur vs Extérieur (température) ────────────
     if not eff_indoor.empty and not eff_weather.empty:
         st.markdown('<div class="section-label">Intérieur contre extérieur</div>', unsafe_allow_html=True)
@@ -5540,6 +5927,546 @@ def render_weather_advisor(eff_weather: pd.DataFrame, eff_indoor: pd.DataFrame):
     )
 
 
+# ════════════════════════════════════════════════════════════
+#       PAGE : MAISON (plan architectural + heatmap)
+# ════════════════════════════════════════════════════════════
+# Layout du plan architecte — coords SVG (x, y, w, h) + surface estimée + mobilier
+ROOM_LAYOUT = {
+    "Salon":   {"x": 20,  "y": 20,  "w": 480, "h": 340, "icon": "🛋", "area_m2": 32, "rotate": 0},
+    "Cuisine": {"x": 500, "y": 20,  "w": 480, "h": 340, "icon": "🍳", "area_m2": 24, "rotate": 0},
+    "Bureau":  {"x": 20,  "y": 360, "w": 480, "h": 200, "icon": "💻", "area_m2": 14, "rotate": 0},
+    "Chambre": {"x": 500, "y": 360, "w": 480, "h": 200, "icon": "🛏", "area_m2": 18, "rotate": 0},
+    "Balcon":  {"x": 20,  "y": 560, "w": 960, "h": 120, "icon": "🌿", "area_m2": 12, "rotate": 0},
+}
+
+
+def _room_furniture_svg(room_name: str, x: int, y: int, w: int, h: int) -> str:
+    """Retourne le SVG du mobilier — UNIQUEMENT des traits blancs (style architecte)."""
+    # Style ligne uniforme : traits blancs fins, aucune surface remplie
+    LINE = "#ffffff"; LINE_W = "1.8"
+    s = f' stroke="{LINE}" stroke-width="{LINE_W}" fill="none"'
+    sR = f' stroke="{LINE}" stroke-width="{LINE_W}" fill="none" stroke-linejoin="round"'
+
+    cx = x + w // 2
+    cy = y + h // 2
+
+    if room_name == "Salon":
+        return (
+            # Canapé 3 places
+            f'<rect x="{x+50}" y="{y+h-100}" width="{w-180}" height="60" rx="12"{sR}/>'
+            f'<line x1="{x+50}" y1="{y+h-80}" x2="{x+w-130}" y2="{y+h-80}"{s}/>'
+            # Coussins
+            f'<rect x="{x+70}"  y="{y+h-90}" width="60" height="40" rx="6"{sR}/>'
+            f'<rect x="{x+140}" y="{y+h-90}" width="60" height="40" rx="6"{sR}/>'
+            f'<rect x="{x+210}" y="{y+h-90}" width="60" height="40" rx="6"{sR}/>'
+            # Fauteuil
+            f'<rect x="{x+w-110}" y="{y+h-180}" width="70" height="80" rx="10"{sR}/>'
+            # Table basse
+            f'<rect x="{x+90}" y="{y+h-200}" width="160" height="70" rx="6"{sR}/>'
+            # Tapis stylisé (ellipse pointillée)
+            f'<ellipse cx="{x+170}" cy="{y+h-130}" rx="220" ry="80"{s} stroke-dasharray="4,4"/>'
+            # TV (rectangle fin au mur)
+            f'<rect x="{x+30}" y="{y+40}" width="120" height="14" rx="2"{s}/>'
+        )
+
+    if room_name == "Cuisine":
+        return (
+            # Plan de travail
+            f'<rect x="{x+30}" y="{y+30}" width="{w-60}" height="42" rx="3"{sR}/>'
+            # Évier
+            f'<circle cx="{x+80}" cy="{y+51}" r="14"{s}/>'
+            f'<circle cx="{x+80}" cy="{y+51}" r="3"{s}/>'
+            # Plaque (4 feux)
+            f'<rect x="{x+130}" y="{y+38}" width="50" height="28" rx="3"{s}/>'
+            f'<circle cx="{x+143}" cy="{y+47}" r="4"{s}/>'
+            f'<circle cx="{x+168}" cy="{y+47}" r="4"{s}/>'
+            f'<circle cx="{x+143}" cy="{y+60}" r="4"{s}/>'
+            f'<circle cx="{x+168}" cy="{y+60}" r="4"{s}/>'
+            # Frigo
+            f'<rect x="{x+w-90}" y="{y+30}" width="60" height="110" rx="3"{sR}/>'
+            f'<line x1="{x+w-90}" y1="{y+85}" x2="{x+w-30}" y2="{y+85}"{s}/>'
+            # Îlot
+            f'<rect x="{x+90}" y="{y+150}" width="200" height="80" rx="6"{sR}/>'
+            # 4 chaises
+            f'<rect x="{x+100}" y="{y+240}" width="30" height="30" rx="4"{sR}/>'
+            f'<rect x="{x+155}" y="{y+240}" width="30" height="30" rx="4"{sR}/>'
+            f'<rect x="{x+210}" y="{y+240}" width="30" height="30" rx="4"{sR}/>'
+            f'<rect x="{x+265}" y="{y+240}" width="30" height="30" rx="4"{sR}/>'
+        )
+
+    if room_name == "Bureau":
+        return (
+            # Bureau
+            f'<rect x="{x+40}" y="{y+50}" width="180" height="70" rx="6"{sR}/>'
+            # Écran (rect haut)
+            f'<rect x="{x+90}" y="{y+58}" width="80" height="44" rx="3"{sR}/>'
+            # Clavier
+            f'<rect x="{x+90}" y="{y+108}" width="80" height="6" rx="2"{s}/>'
+            # Chaise de bureau
+            f'<rect x="{x+115}" y="{y+135}" width="50" height="50" rx="8"{sR}/>'
+            f'<circle cx="{x+140}" cy="{y+160}" r="5"{s}/>'
+            # Bibliothèque (rect + 3 étagères)
+            f'<rect x="{x+w-130}" y="{y+30}" width="100" height="160" rx="3"{sR}/>'
+            f'<line x1="{x+w-130}" y1="{y+70}"  x2="{x+w-30}" y2="{y+70}"{s}/>'
+            f'<line x1="{x+w-130}" y1="{y+110}" x2="{x+w-30}" y2="{y+110}"{s}/>'
+            f'<line x1="{x+w-130}" y1="{y+150}" x2="{x+w-30}" y2="{y+150}"{s}/>'
+        )
+
+    if room_name == "Chambre":
+        return (
+            # Lit
+            f'<rect x="{x+60}" y="{y+30}" width="180" height="140" rx="8"{sR}/>'
+            # Tête de lit (zone du haut)
+            f'<line x1="{x+60}" y1="{y+52}" x2="{x+240}" y2="{y+52}"{s}/>'
+            # 2 oreillers
+            f'<rect x="{x+74}"  y="{y+58}" width="70" height="32" rx="6"{sR}/>'
+            f'<rect x="{x+156}" y="{y+58}" width="70" height="32" rx="6"{sR}/>'
+            # Tables de chevet
+            f'<rect x="{x+15}"  y="{y+58}" width="40" height="44" rx="4"{sR}/>'
+            f'<circle cx="{x+35}"  cy="{y+50}" r="8"{s}/>'
+            f'<rect x="{x+245}" y="{y+58}" width="40" height="44" rx="4"{sR}/>'
+            # Armoire (2 portes)
+            f'<rect x="{x+w-130}" y="{y+30}" width="100" height="140" rx="3"{sR}/>'
+            f'<line x1="{x+w-80}" y1="{y+30}" x2="{x+w-80}" y2="{y+170}"{s}/>'
+        )
+
+    if room_name == "Balcon":
+        return (
+            # Plantes (cercles)
+            f'<circle cx="{x+60}"     cy="{y+50}" r="22"{s}/>'
+            f'<circle cx="{x+w-60}"   cy="{y+50}" r="22"{s}/>'
+            f'<circle cx="{x+w//2-200}" cy="{y+50}" r="18"{s}/>'
+            f'<circle cx="{x+w//2+200}" cy="{y+50}" r="18"{s}/>'
+            # 2 chaises
+            f'<rect x="{x+(w//2)-100}" y="{y+45}" width="44" height="44" rx="6"{sR}/>'
+            f'<rect x="{x+(w//2)+56}"  y="{y+45}" width="44" height="44" rx="6"{sR}/>'
+            # Table basse ronde
+            f'<circle cx="{x+(w//2)}" cy="{y+67}" r="22"{s}/>'
+        )
+
+    return ""
+
+
+def _temp_to_heatmap_color(temp) -> str:
+    """Mappe une température sur un dégradé bleu→vert→jaune→rouge (15°C à 28°C)."""
+    if temp is None or pd.isna(temp):
+        return "#cbd5e1"
+    t = max(15.0, min(28.0, float(temp)))
+    ratio = (t - 15.0) / 13.0   # 0..1
+    if ratio < 0.33:
+        a = (96, 165, 250); b = (52, 211, 153); local = ratio / 0.33
+    elif ratio < 0.66:
+        a = (52, 211, 153); b = (251, 191, 36); local = (ratio - 0.33) / 0.33
+    else:
+        a = (251, 191, 36); b = (239, 68, 68);  local = (ratio - 0.66) / 0.34
+    r = int(a[0] + (b[0] - a[0]) * local)
+    g = int(a[1] + (b[1] - a[1]) * local)
+    bl = int(a[2] + (b[2] - a[2]) * local)
+    return f"rgb({r},{g},{bl})"
+
+
+def page_maison(data, room_labels):
+    eff_all_indoor = data["eff_all_indoor"]
+
+    st.markdown(
+        """
+<div class="page-hero">
+    <div class="page-hero-eyebrow">Maison</div>
+    <div class="page-hero-title">Plan thermique de la maison</div>
+    <div class="page-hero-text">
+        Chaque pièce est colorée selon sa température en temps réel.
+        Bleu&nbsp;=&nbsp;frais, rouge&nbsp;=&nbsp;chaud. Cliquez sur une pièce pour ses détails.
+    </div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+
+    if eff_all_indoor.empty:
+        st.info("Aucune donnée par pièce disponible.")
+        return
+
+    # Récupère la dernière mesure par pièce
+    summary = build_room_summary(eff_all_indoor)
+    room_data = {}
+    for _, row in summary.iterrows():
+        room_data[str(row["room"])] = {
+            "temp": row.get("temp"),
+            "humidity": row.get("humidity"),
+            "score": int(row.get("score") or 0) if not pd.isna(row.get("score")) else None,
+        }
+
+    # ── Positions des heat zones / labels en % du plan (basées sur l'image fournie) ──
+    # Chaque pièce a (cx_pct, cy_pct, radius_pct) où les % sont relatifs à l'image
+    HEAT_POSITIONS = {
+        "Balcon":  (31, 16, 8),  # balcon / terrasse en haut
+        "Salon":   (80, 17, 1),  # salon bien en haut-droite
+        "Chambre": (25, 34, 1),  # chambre centrée sur le lit
+        "Cuisine": (57, 80, 1),   # cuisine / îlot
+        "Bureau":  (30, 79, 1),   # couloir / bureau bas-centre
+    }
+
+    # ── Charge l'image background (encode en base64 si présente) ──
+    import base64, os
+    img_path = os.path.join(os.path.dirname(__file__), "assets", "maison_plan.png")
+    img_b64 = None
+    if os.path.exists(img_path):
+        try:
+            with open(img_path, "rb") as f:
+                img_b64 = base64.b64encode(f.read()).decode()
+        except Exception:
+            img_b64 = None
+
+    # Si pas d'image → message clair pour l'utilisateur
+    if not img_b64:
+        st.warning(
+            "📁 Dépose ton image de plan dans **`Streamlit/assets/maison_plan.png`** "
+            "pour activer le rendu immersif avec l'image de fond."
+        )
+        st.info("En attendant, voici la version SVG basique :")
+        # Fallback simple : juste la légende thermique
+        return
+
+    # Récupère motion_count par pièce (présence)
+    motion_by_room = {}
+    if not eff_all_indoor.empty and "motion_detected" in eff_all_indoor.columns:
+        for _, srow in summary.iterrows():
+            motion_by_room[str(srow["room"])] = int(srow.get("motion_count") or 0)
+
+    # ── Construit les heatzones + labels en pourcentage ──
+    heat_html = []
+    for room_name, layout in ROOM_LAYOUT.items():
+        rd = room_data.get(room_name, {})
+        temp = rd.get("temp")
+        humidity = rd.get("humidity")
+        motion = motion_by_room.get(room_name, 0)
+        color = _temp_to_heatmap_color(temp)
+        temp_str = "—" if (temp is None or pd.isna(temp)) else f"{float(temp):.1f}°"
+        hum_str  = "" if (humidity is None or pd.isna(humidity)) else f"{float(humidity):.0f}%"
+
+        pos = HEAT_POSITIONS.get(room_name)
+        if not pos:
+            continue
+        cx_pct, cy_pct, r_pct = pos
+
+        is_hot = (temp is not None and not pd.isna(temp) and float(temp) > 26)
+        hot_cls = "fp-hot" if is_hot else ""
+        active_cls = "fp-active" if motion > 5 else ""   # présence active = plus de 5 mouvements
+
+        # Heatmap avec multiple couches → effet nuance (purement visuel, sous le lien)
+        heat_html.append(
+            f'<div class="fp-heat fp-heat-outer {hot_cls}" '
+            f'style="left:{cx_pct}%; top:{cy_pct}%; '
+            f'width:{r_pct*2.4}%; padding-bottom:{r_pct*2.4}%; '
+            f'background:radial-gradient(circle, {color}66 0%, {color}33 40%, transparent 70%);">'
+            f'</div>'
+            f'<div class="fp-heat fp-heat-inner {hot_cls}" '
+            f'style="left:{cx_pct}%; top:{cy_pct}%; '
+            f'width:{r_pct*1.4}%; padding-bottom:{r_pct*1.4}%; '
+            f'background:radial-gradient(circle, {color} 0%, {color}aa 45%, transparent 75%);">'
+            f'</div>'
+        )
+
+        # Lien cliquable : couvre la zone (cercle ~r_pct*2) + contient le label
+        presence_chip = (
+            f'<div class="fp-label-presence fp-presence-on">🚶 Actif</div>' if motion > 5
+            else f'<div class="fp-label-presence">{motion} passages</div>'
+        )
+        room_url = f"?goto_room={room_name}"
+        heat_html.append(
+            f'<a class="fp-click-zone {active_cls}" href="{room_url}" '
+            f'title="Ouvrir {e(room_name)}" '
+            f'style="left:{cx_pct}%; top:{cy_pct}%; '
+            f'width:{r_pct*2.2}%; padding-bottom:{r_pct*2.2}%;">'
+            f'<span class="fp-click-ring"></span>'
+            f'<div class="fp-label {active_cls}">'
+            f'<div class="fp-label-name">{layout["icon"]} {e(room_name)}</div>'
+            f'<div class="fp-label-temp">{temp_str}</div>'
+            f'<div class="fp-label-meta">'
+            f'<span class="fp-meta-chip">💧 {hum_str if hum_str else "—"}{"%" if hum_str else ""}</span>'
+            f'</div>'
+            f'{presence_chip}'
+            f'</div>'
+            f'</a>'
+        )
+
+    iframe_html = """
+<style>
+.fp-root, .fp-root * { box-sizing: border-box; }
+.fp-root {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+}
+.fp-root .fp-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+}
+.fp-root .fp-bg {
+    position: absolute;
+    inset: 0;
+    background-image: url('""" + f"data:image/png;base64,{img_b64}" + """');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 102% auto;
+    /* fond fondu : mask radial pour effet vignette douce */
+    -webkit-mask-image: radial-gradient(ellipse 90% 90% at center, black 72%, transparent 100%);
+    mask-image: radial-gradient(ellipse 90% 90% at center, black 72%, transparent 100%);
+}
+
+/* ── Heatmap circulaire multi-couches LED ── */
+@keyframes fpPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.75; }
+    50%      { transform: translate(-50%, -50%) scale(1.10); opacity: 1; }
+}
+@keyframes fpHotPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1);    filter: brightness(1) saturate(1.4); }
+    50%      { transform: translate(-50%, -50%) scale(1.18); filter: brightness(1.4) saturate(1.7); }
+}
+.fp-root .fp-heat {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+}
+.fp-root .fp-heat-outer {
+    filter: blur(28px);
+    animation: fpPulse 5s ease-in-out infinite;
+}
+.fp-root .fp-heat-inner {
+    filter: blur(14px);
+    animation: fpPulse 3.5s ease-in-out infinite;
+    animation-delay: 0.3s;
+}
+.fp-root .fp-heat.fp-hot {
+    mix-blend-mode: normal;
+    animation: fpHotPulse 1.4s ease-in-out infinite;
+}
+
+/* ── Zone cliquable (cercle invisible englobant heat + label) ── */
+.fp-root .fp-click-zone {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 5;
+}
+.fp-root .fp-click-zone:hover { transform: translate(-50%, -50%) scale(1.06); z-index: 20; }
+.fp-root .fp-click-zone:active { transform: translate(-50%, -50%) scale(0.96); }
+
+/* Anneau lumineux qui apparaît au hover */
+.fp-root .fp-click-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px dashed rgba(13, 148, 136, 0);
+    transition: border-color 0.3s, box-shadow 0.3s;
+    pointer-events: none;
+}
+.fp-root .fp-click-zone:hover .fp-click-ring {
+    border-color: rgba(13, 148, 136, 0.55);
+    box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.10),
+                0 0 32px rgba(13, 148, 136, 0.25);
+    animation: fpRingSpin 8s linear infinite;
+}
+@keyframes fpRingSpin { to { transform: rotate(360deg); } }
+
+/* ── Labels flottants (au centre de la zone cliquable) ── */
+.fp-root .fp-label {
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid rgba(15, 23, 42, 0.10);
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
+    text-align: center;
+    min-width: 110px;
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+    transition: box-shadow 0.3s, transform 0.3s;
+}
+.fp-root .fp-click-zone:hover .fp-label {
+    box-shadow: 0 16px 38px rgba(13, 148, 136, 0.30),
+                0 0 0 2px rgba(13, 148, 136, 0.30);
+}
+.fp-root .fp-label-name {
+    font-size: 11px;
+    font-weight: 900;
+    color: #0a1a1f;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+}
+.fp-root .fp-label-temp {
+    font-size: 20px;
+    font-weight: 900;
+    color: #0d9488;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+.fp-root .fp-label-meta {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+.fp-root .fp-meta-chip {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    background: rgba(13, 148, 136, 0.10);
+    border-radius: 8px;
+    color: #115e59;
+}
+.fp-root .fp-label-presence {
+    font-size: 9px;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+.fp-root .fp-presence-on {
+    color: #16a34a;
+}
+.fp-root .fp-label.fp-active {
+    border-color: rgba(22, 163, 74, 0.45);
+    box-shadow: 0 10px 26px rgba(22, 163, 74, 0.22),
+                0 0 0 3px rgba(22, 163, 74, 0.10);
+}
+
+/* ══════════════ TRANSITION DIVE-IN ══════════════ */
+.fp-dive-veil {
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%),
+        rgba(13, 148, 136, 0.0) 0%,
+        rgba(13, 148, 136, 0.55) 45%,
+        rgba(15, 23, 42, 0.92) 100%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 99998;
+    transition: opacity 0.65s ease-in;
+}
+body.fp-diving .fp-dive-veil { opacity: 1; }
+
+.fp-root.fp-diving .fp-wrap {
+    transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+    animation: fpDiveZoom 0.75s cubic-bezier(0.55, 0, 0.7, 0.2) forwards;
+    will-change: transform, filter;
+}
+@keyframes fpDiveZoom {
+    0%   { transform: scale(1);    filter: blur(0)   brightness(1);   }
+    55%  { transform: scale(2.6);  filter: blur(1px) brightness(1.05);}
+    100% { transform: scale(7);    filter: blur(8px) brightness(1.25);}
+}
+
+.fp-root.fp-diving .fp-click-zone:not(.fp-diving-target) {
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+}
+.fp-root.fp-diving .fp-diving-target {
+    animation: fpDiveTarget 0.75s cubic-bezier(0.55, 0, 0.7, 0.2) forwards;
+}
+@keyframes fpDiveTarget {
+    0%   { transform: translate(-50%, -50%) scale(1);    filter: brightness(1)   drop-shadow(0 0 0    rgba(255,255,255,0)); }
+    40%  { transform: translate(-50%, -50%) scale(1.30); filter: brightness(1.4) drop-shadow(0 0 22px rgba(255,255,255,0.7)); }
+    100% { transform: translate(-50%, -50%) scale(2.4);  filter: brightness(2)   drop-shadow(0 0 60px rgba(255,255,255,0.95)); opacity: 0; }
+}
+
+.fp-dive-pulse {
+    position: absolute;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 3px solid rgba(13, 148, 136, 0.9);
+    transform: translate(-50%, -50%) scale(0);
+    pointer-events: none;
+    z-index: 30;
+    animation: fpDivePulse 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes fpDivePulse {
+    0%   { transform: translate(-50%, -50%) scale(0);  opacity: 1; border-width: 4px; }
+    100% { transform: translate(-50%, -50%) scale(30); opacity: 0; border-width: 1px; }
+}
+</style>
+<div class="fp-root">
+  <div class="fp-wrap">
+    <div class="fp-bg"></div>
+""" + ''.join(heat_html) + """
+  </div>
+</div>
+<div class="fp-dive-veil"></div>
+<script>
+(function() {
+    if (window.__fpDiveBound) return;
+    window.__fpDiveBound = true;
+
+    document.addEventListener('click', function(ev) {
+        var zone = ev.target.closest('.fp-click-zone');
+        if (!zone) return;
+        var root = zone.closest('.fp-root');
+        var wrap = root && root.querySelector('.fp-wrap');
+        if (!root || !wrap) return;
+
+        ev.preventDefault();
+        var href = zone.getAttribute('href');
+
+        var wr = wrap.getBoundingClientRect();
+        var zr = zone.getBoundingClientRect();
+        var cx = ((zr.left + zr.width/2)  - wr.left) / wr.width  * 100;
+        var cy = ((zr.top  + zr.height/2) - wr.top)  / wr.height * 100;
+        wrap.style.setProperty('--zoom-x', cx + '%');
+        wrap.style.setProperty('--zoom-y', cy + '%');
+
+        var vx = (ev.clientX / window.innerWidth)  * 100;
+        var vy = (ev.clientY / window.innerHeight) * 100;
+        var veil = document.querySelector('.fp-dive-veil');
+        if (veil) {
+            veil.style.setProperty('--vx', vx + '%');
+            veil.style.setProperty('--vy', vy + '%');
+        }
+
+        var pulse = document.createElement('div');
+        pulse.className = 'fp-dive-pulse';
+        pulse.style.left = cx + '%';
+        pulse.style.top  = cy + '%';
+        wrap.appendChild(pulse);
+
+        zone.classList.add('fp-diving-target');
+        root.classList.add('fp-diving');
+        document.body.classList.add('fp-diving');
+
+        setTimeout(function() {
+            window.__fpDiveBound = false;
+            if (href) window.location.href = href;
+        }, 680);
+    }, false);
+})();
+</script>
+"""
+
+    # ── Rendu DIRECT dans le DOM (pas d'iframe) pour que les liens navigate ──
+    if hasattr(st, "html"):
+        st.html(iframe_html)
+    else:
+        st.markdown(iframe_html, unsafe_allow_html=True)
+
+    # Légende thermique en bas
+    st.markdown(
+        '<div class="maison-legend-wrap">'
+        '<span class="maison-legend-label">15°</span>'
+        '<div class="maison-legend-bar"></div>'
+        '<span class="maison-legend-label">28°</span>'
+        '<span class="maison-legend-hint">Clique sur une pièce du plan pour entrer ✨</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def page_meteo(data, selected_room, room_labels, selected_range, hours):
     weather_df = data["weather_df"]
     eff_weather = data["eff_weather"]
@@ -5596,122 +6523,295 @@ ANIMATED_BG_HTML = """
 </div>
 """
 
-# Aurore lumineuse qui suit la souris — JS + CSS injectés via st.html
-# Effet : un grand halo teal+ambre flou suit le curseur avec un léger lag.
-# Idempotent : un guard `window.__mvAuroraInit` évite la double-injection sur les reruns.
+# Parallax doux des orbes de fond — la souris "pousse" les éléments du décor
+# AUCUN pointeur visible sur le curseur. Effet ludique : les 3 orbes du fond
+# bougent légèrement en sens inverse de la souris, comme un parallaxe 3D.
+# Tous les mouvements via CSS variables → 1 seule mise à jour par frame.
 MOUSE_AURORA_HTML = """
 <style>
-.mv-aurora {
-    position: fixed;
-    top: 0; left: 0;
-    width: 520px; height: 520px;
-    border-radius: 50%;
-    background: radial-gradient(circle,
-        rgba(13, 148, 136, 0.22) 0%,
-        rgba(20, 184, 166, 0.14) 28%,
-        rgba(248, 189, 69, 0.10) 55%,
-        transparent 75%);
-    pointer-events: none;
-    z-index: 1;
-    filter: blur(40px);
-    transform: translate(-50%, -50%) translate3d(50vw, 50vh, 0);
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-                opacity 0.4s ease;
-    opacity: 0;
-    will-change: transform, opacity;
-    mix-blend-mode: multiply;
+/* Décale les orbes en fonction de --mx/--my (souris normalisée -1..+1) */
+/* Chaque orbe a sa propre profondeur → effet 3D feuilleté */
+.app-bg-orb-1 { --depth: 30px; }
+.app-bg-orb-2 { --depth: 45px; }
+.app-bg-orb-3 { --depth: 22px; }
+.app-bg {
+    --mx: 0;
+    --my: 0;
+    transition: none;
 }
-.mv-aurora.active { opacity: 1; }
+.app-bg-orb {
+    /* On garde l'animation orbDrift sur l'élément, le parallax sur un pseudo-wrap
+       impossible ici → on combine via translate dans l'animation déjà existante.
+       À la place, on déplace tout le .app-bg, plus simple : */
+}
+.app-bg {
+    transform: translate3d(
+        calc(var(--mx) * -22px),
+        calc(var(--my) * -16px),
+        0);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* L'orbe ambre (plus "lourd") bouge un peu plus que les autres */
+.app-bg-orb-2 {
+    transform: translate3d(
+        calc(var(--mx, 0) * -28px),
+        calc(var(--my, 0) * -22px),
+        0);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* ── Mini boules / ombres : devant le contenu, qui bougent en permanence ── */
+.mv-leaves {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;     /* ne bloque jamais les clics */
+    z-index: 0;               /* derrière .block-container (z-index 1) → derrière texte/cards */
+    overflow: hidden;
+    contain: strict;
+}
+.mv-leaf {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    will-change: transform;
+}
+/* Inner = la "bulle" visuelle, qui flotte en permanence via une keyframe CSS.
+   L'outer porte la translation physique pilotée par JS (mouse-push).
+   Les deux transforms composent naturellement. */
+.mv-leaf-inner {
+    display: block;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%,
+        rgba(20, 184, 166, 0.60) 0%,
+        rgba(20, 184, 166, 0.20) 60%,
+        transparent 100%);
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.18);
+    opacity: 0.55;
+    animation: bubbleFloat 9s ease-in-out infinite;
+}
+@keyframes bubbleFloat {
+    0%   { transform: translate(0, 0)         scale(1);    }
+    20%  { transform: translate(28px, -22px)  scale(1.08); }
+    40%  { transform: translate(-18px, -42px) scale(0.94); }
+    60%  { transform: translate(-34px, -16px) scale(1.05); }
+    80%  { transform: translate(16px, -28px)  scale(0.98); }
+    100% { transform: translate(0, 0)         scale(1);    }
+}
+/* Variantes de durée/délai pour casser la synchro */
+.mv-leaf:nth-child(3n)   .mv-leaf-inner { animation-duration:  9s; animation-delay: -1.4s; }
+.mv-leaf:nth-child(3n+1) .mv-leaf-inner { animation-duration:  7s; animation-delay: -3.1s; }
+.mv-leaf:nth-child(3n+2) .mv-leaf-inner { animation-duration: 11s; animation-delay: -5.6s; }
+.mv-leaf:nth-child(5n)   .mv-leaf-inner { animation-duration: 12s; animation-delay: -2.2s; }
+.mv-leaf:nth-child(7n)   .mv-leaf-inner { animation-duration:  8s; animation-delay: -4.8s; }
+/* Variantes de taille + couleur pour casser la monotonie */
+.mv-leaf.s-1 { width: 9px;  height: 9px; }
+.mv-leaf.s-2 { width: 14px; height: 14px; }
+.mv-leaf.s-3 { width: 18px; height: 18px; }
+.mv-leaf.c-amber .mv-leaf-inner {
+    background: radial-gradient(circle at 35% 35%,
+        rgba(251, 191, 36, 0.55) 0%,
+        rgba(251, 191, 36, 0.18) 60%,
+        transparent 100%);
+    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.18);
+}
+.mv-leaf.c-mint .mv-leaf-inner {
+    background: radial-gradient(circle at 35% 35%,
+        rgba(94, 234, 212, 0.55) 0%,
+        rgba(94, 234, 212, 0.18) 60%,
+        transparent 100%);
+    box-shadow: 0 4px 14px rgba(20, 184, 166, 0.18);
+}
+.mv-leaf.shadow .mv-leaf-inner {
+    background: radial-gradient(circle at 35% 35%,
+        rgba(15, 23, 42, 0.18) 0%,
+        rgba(15, 23, 42, 0.05) 60%,
+        transparent 100%);
+    box-shadow: none;
+}
 
-.mv-ripple {
-    position: fixed;
-    pointer-events: none;
-    z-index: 2;
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    border: 2px solid rgba(13, 148, 136, 0.55);
-    transform: translate(-50%, -50%);
-    animation: mvRipple 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    will-change: transform, opacity, width, height;
-}
-@keyframes mvRipple {
-    0%   { width: 8px;  height: 8px;  opacity: 1;   border-width: 2px; }
-    100% { width: 80px; height: 80px; opacity: 0;   border-width: 1px; }
+@media (max-width: 900px), (hover: none), (prefers-reduced-motion: reduce) {
+    .mv-leaves { display: none !important; }
+    .app-bg, .app-bg-orb-2 { transform: none !important; }
 }
 </style>
 
-<div class="mv-aurora" id="mv-aurora"></div>
+<div class="mv-leaves" id="mv-leaves" aria-hidden="true">
+  <span class="mv-leaf s-2"         data-x="6"  data-y="14" style="left:6%; top:14%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-amber" data-x="14" data-y="34" style="left:14%;top:34%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-3 c-mint"  data-x="22" data-y="68" style="left:22%;top:68%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1"         data-x="9"  data-y="82" style="left:9%; top:82%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2 shadow"  data-x="3"  data-y="56" style="left:3%; top:56%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-mint"  data-x="18" data-y="8"  style="left:18%;top:8%;" ><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2"         data-x="28" data-y="46" style="left:28%;top:46%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-amber" data-x="33" data-y="22" style="left:33%;top:22%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-3 shadow"  data-x="38" data-y="78" style="left:38%;top:78%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1"         data-x="42" data-y="6"  style="left:42%;top:6%;" ><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2 c-mint"  data-x="46" data-y="38" style="left:46%;top:38%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-amber" data-x="50" data-y="92" style="left:50%;top:92%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2"         data-x="54" data-y="62" style="left:54%;top:62%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-3"         data-x="58" data-y="16" style="left:58%;top:16%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 shadow"  data-x="62" data-y="48" style="left:62%;top:48%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2 c-amber" data-x="66" data-y="74" style="left:66%;top:74%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-mint"  data-x="70" data-y="28" style="left:70%;top:28%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2"         data-x="74" data-y="58" style="left:74%;top:58%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-3 c-mint"  data-x="78" data-y="86" style="left:78%;top:86%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-amber" data-x="82" data-y="12" style="left:82%;top:12%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2 shadow"  data-x="86" data-y="44" style="left:86%;top:44%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1"         data-x="90" data-y="68" style="left:90%;top:68%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2 c-mint"  data-x="94" data-y="24" style="left:94%;top:24%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 c-amber" data-x="96" data-y="88" style="left:96%;top:88%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-2"         data-x="26" data-y="92" style="left:26%;top:92%;"><span class="mv-leaf-inner"></span></span>
+  <span class="mv-leaf s-1 shadow"  data-x="56" data-y="32" style="left:56%;top:32%;"><span class="mv-leaf-inner"></span></span>
+</div>
 
 <script>
 (function() {
-    if (window.__mvAuroraInit) return;
-    window.__mvAuroraInit = true;
+    if (window.__mvParallaxInit) return;
+    window.__mvParallaxInit = true;
 
-    var aurora = document.getElementById('mv-aurora');
-    if (!aurora) return;
+    if (window.matchMedia('(hover: none)').matches || window.innerWidth < 900) return;
 
-    var lastX = window.innerWidth / 2;
-    var lastY = window.innerHeight / 2;
-    var targetX = lastX;
-    var targetY = lastY;
-    var fadeTimer = null;
-    var lastRipple = 0;
+    var bg = document.querySelector('.app-bg');
+    var leavesWrap = document.getElementById('mv-leaves');
+    if (!bg && !leavesWrap) return;
 
-    // Suit la souris avec un easing manuel via requestAnimationFrame
-    function tick() {
-        // lerp 18% par frame → léger lag fluide
-        lastX += (targetX - lastX) * 0.18;
-        lastY += (targetY - lastY) * 0.18;
-        aurora.style.transform =
-            'translate(-50%, -50%) translate3d(' + lastX + 'px, ' + lastY + 'px, 0)';
-        requestAnimationFrame(tick);
+    // === PHYSIQUE des bulles : inertie + friction + spring vers home ===
+    var leaves = leavesWrap ? Array.prototype.slice.call(leavesWrap.querySelectorAll('.mv-leaf')) : [];
+    var leafState = leaves.map(function(el) {
+        return {
+            el: el,
+            bx: parseFloat(el.dataset.x),  // % home X (viewport)
+            by: parseFloat(el.dataset.y),  // % home Y (viewport)
+            px: 0, py: 0,                   // offset courant en px (push souris)
+            vx: 0, vy: 0                    // vélocité
+        };
+    });
+
+    // Souris : viewport coords + vélocité (pour fling)
+    var mpxX = -9999, mpxY = -9999;        // hors écran tant que pas bougée
+    var mvxLast = 0, mvyLast = 0;
+    var mvx = 0, mvy = 0;
+
+    // Scroll : effet PARALLAX. Les bulles dérivent à 35% de la vitesse de scroll
+    // → détachées du contenu, comme un plan d'arrière-plan qui glisse lentement.
+    var PARALLAX = 0.35;
+    var scrollY = window.scrollY || 0;
+    function applyScroll() {
+        if (leavesWrap) {
+            leavesWrap.style.transform = 'translate3d(0,' + (-scrollY * PARALLAX) + 'px,0)';
+        }
     }
-    requestAnimationFrame(tick);
+    applyScroll();
+
+    var mxNorm = 0, myNorm = 0;
+    var rafId = null;
+    var running = false;
+    var idleFrames = 0;
+
+    function step() {
+        // Parallax orbes
+        if (bg) {
+            bg.style.setProperty('--mx', mxNorm.toFixed(3));
+            bg.style.setProperty('--my', myNorm.toFixed(3));
+        }
+
+        var w = window.innerWidth, h = window.innerHeight;
+        var anyMoving = false;
+
+        for (var i = 0; i < leafState.length; i++) {
+            var s = leafState[i];
+            // Position visible à l'écran = home (en viewport) + push + (-scrollY déjà appliqué au wrap)
+            // Mais comme le wrap entier est translaté de -scrollY, la position
+            // visuelle de la bulle dans le viewport est : home_y - scrollY + py
+            var lx = (s.bx / 100) * w + s.px;
+            var ly = (s.by / 100) * h + s.py - scrollY * PARALLAX;
+            var dx = lx - mpxX;
+            var dy = ly - mpxY;
+            var dist = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+
+            // Rayon de poussée généreux + force qui monte vite
+            var pushRadius = 220;
+            if (dist < pushRadius) {
+                var prox = 1 - dist / pushRadius;            // 0..1
+                var nx = dx / dist;
+                var ny = dy / dist;
+                var mvMag = Math.sqrt(mvx * mvx + mvy * mvy);
+                // Force de base + bonus selon la vitesse souris
+                var force = prox * prox * (6 + mvMag * 0.9);
+                s.vx += nx * force;
+                s.vy += ny * force;
+            }
+
+            // Spring rappel vers home (plus doux pour qu'elles fassent un vrai chemin)
+            s.vx += -s.px * 0.010;
+            s.vy += -s.py * 0.010;
+            // Friction
+            s.vx *= 0.88;
+            s.vy *= 0.88;
+            // Intégration
+            s.px += s.vx;
+            s.py += s.vy;
+
+            s.el.style.transform = 'translate3d(' + s.px.toFixed(1) + 'px,' + s.py.toFixed(1) + 'px,0)';
+
+            if (Math.abs(s.vx) > 0.05 || Math.abs(s.vy) > 0.05 ||
+                Math.abs(s.px) > 0.5  || Math.abs(s.py) > 0.5) {
+                anyMoving = true;
+            }
+        }
+
+        // Décélération de la vélocité souris
+        mvx *= 0.85;
+        mvy *= 0.85;
+        if (Math.abs(mvx) > 0.05 || Math.abs(mvy) > 0.05) anyMoving = true;
+
+        if (anyMoving) {
+            idleFrames = 0;
+            rafId = requestAnimationFrame(step);
+        } else {
+            idleFrames++;
+            if (idleFrames < 6) {
+                rafId = requestAnimationFrame(step);
+            } else {
+                running = false;
+                rafId = null;
+            }
+        }
+    }
+
+    function start() {
+        if (running) return;
+        running = true;
+        idleFrames = 0;
+        rafId = requestAnimationFrame(step);
+    }
 
     document.addEventListener('mousemove', function(e) {
-        targetX = e.clientX;
-        targetY = e.clientY;
-        aurora.classList.add('active');
-
-        // Cache l'aurore après 1.5s d'inactivité
-        if (fadeTimer) clearTimeout(fadeTimer);
-        fadeTimer = setTimeout(function() {
-            aurora.classList.remove('active');
-        }, 1500);
-
-        // Spawn d'un petit ripple toutes les 120ms (effet "scintillement")
-        var now = Date.now();
-        if (now - lastRipple > 120) {
-            lastRipple = now;
-            var ripple = document.createElement('div');
-            ripple.className = 'mv-ripple';
-            ripple.style.left = e.clientX + 'px';
-            ripple.style.top  = e.clientY + 'px';
-            document.body.appendChild(ripple);
-            setTimeout(function() {
-                if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
-            }, 900);
-        }
+        mvx = e.clientX - mvxLast;
+        mvy = e.clientY - mvyLast;
+        mvxLast = e.clientX;
+        mvyLast = e.clientY;
+        mpxX = e.clientX;
+        mpxY = e.clientY;
+        mxNorm = (e.clientX / window.innerWidth)  * 2 - 1;
+        myNorm = (e.clientY / window.innerHeight) * 2 - 1;
+        start();
     }, { passive: true });
 
-    // Active aussi au clic (gros ripple)
-    document.addEventListener('click', function(e) {
-        for (var i = 0; i < 3; i++) {
-            (function(delay) {
-                setTimeout(function() {
-                    var r = document.createElement('div');
-                    r.className = 'mv-ripple';
-                    r.style.left = e.clientX + 'px';
-                    r.style.top  = e.clientY + 'px';
-                    r.style.borderColor = 'rgba(20, 184, 166, 0.75)';
-                    document.body.appendChild(r);
-                    setTimeout(function() {
-                        if (r.parentNode) r.parentNode.removeChild(r);
-                    }, 900);
-                }, delay);
-            })(i * 100);
-        }
+    // Scroll : le wrap suit la page (et non le viewport)
+    window.addEventListener('scroll', function() {
+        scrollY = window.scrollY || 0;
+        applyScroll();
+        start();   // relance la boucle pour recalculer les distances
     }, { passive: true });
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+            running = false;
+        }
+    });
 })();
 </script>
 """
@@ -5734,6 +6834,22 @@ PAGE_TRANSITION_HTML = """
 
 
 def main():
+    # ── Intercept clic depuis le plan Maison (iframe → ?goto_room=) ──
+    try:
+        _goto = st.query_params.get("goto_room")
+    except Exception:
+        _goto = None
+    if _goto:
+        st.session_state.room_detail = _goto
+        st.session_state.page = "room_detail"
+        st.session_state["_maison_zoom_origin"] = _goto
+        # Navigation interne : pas de splash, on enchaîne direct sur la pièce
+        st.session_state.splash_shown = True
+        try:
+            del st.query_params["goto_room"]
+        except Exception:
+            pass
+
     # ── Fond animé (orbes dérivants + grille subtile) ─────────
     st.markdown(ANIMATED_BG_HTML, unsafe_allow_html=True)
 
@@ -5814,6 +6930,8 @@ def main():
     page = get_current_page()
     if page == "accueil":
         page_accueil(data, selected_room, room_labels, selected_range, hours)
+    elif page == "maison":
+        page_maison(data, room_labels)
     elif page == "tendances":
         page_tendances(data, selected_room, room_labels, selected_range, hours)
     elif page == "pieces":
