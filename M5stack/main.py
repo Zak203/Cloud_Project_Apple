@@ -30,7 +30,7 @@ if btnA.isPressed():
 WIFI_NETWORKS = [
     ('Sunrise_2.4GHz_8E1A20', 'xxx'),
     ('Zakaria',               'xxx'),
-    ('iot-unil',              '4u6uch4hpY9pJ2f9'),
+    ('iot-unil',              'xxx'),
     ('Sunrise_Wi-Fi_3643669', 'xxx')
 ]
 

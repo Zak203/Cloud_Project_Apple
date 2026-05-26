@@ -1,15 +1,16 @@
 <div align="center">
 
-# 🏠 Home Climate Companion — *Maison Vivante*
+# 🏠 Home Climate Companion
 
-**Un assistant domotique intelligent qui combine capteurs intérieurs, météo extérieure, cloud analytics et IA vocale pour transformer une simple station météo en un compagnon de vie quotidien.**
+**An intelligent home assistant that combines indoor sensors, outdoor weather data, cloud analytics, and voice AI to transform a simple weather station into a daily life companion.**
 
 [![Live App](https://img.shields.io/badge/🌐_Live_App-myhome.powerthink.ch-0d9488?style=for-the-badge)](https://myhome.powerthink.ch/)
-[![Video](https://img.shields.io/badge/🎬_Video-YouTube-red?style=for-the-badge)](https://www.youtube.com/watch?v=XXXXXXX)
+[![Video](https://img.shields.io/badge/🎬_Video-YouTube-red?style=for-the-badge)](https://youtu.be/OHyXnc3Lq3s)
+[![GitHub](https://img.shields.io/badge/📦_GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Zak203/project-weather-app.git)
 
 ---
 
-*Projet Cloud Computing — HEC Lausanne / UNIL*
+*Cloud Computing Project — HEC Lausanne / UNIL*
 
 **Zakaria Charouite** · **Lucas Menoni**
 
@@ -17,60 +18,59 @@
 
 ---
 
-## 📋 Table des matières
+## 📋 Table of Contents
 
-- [🎯 Le problème](#-le-problème)
-- [💡 Notre solution](#-notre-solution)
+- [🎯 The Problem](#-the-problem)
+- [💡 Our Solution](#-our-solution)
 - [🏗️ Architecture](#️-architecture)
-- [📂 Structure du repo](#-structure-du-repo)
-- [🔧 Technologies utilisées](#-technologies-utilisées)
-- [🚀 Déploiement](#-déploiement)
-  - [Prérequis](#prérequis)
+- [📂 Repository Structure](#-repository-structure)
+- [🔧 Technologies Used](#-technologies-used)
+- [🚀 Deployment](#-deployment)
+  - [Prerequisites](#prerequisites)
   - [1. Backend — Cloud Run](#1-backend--cloud-run)
   - [2. Frontend — Streamlit](#2-frontend--streamlit)
   - [3. M5Stack — MicroPython](#3-m5stack--micropython)
-- [📊 Base de données BigQuery](#-base-de-données-bigquery)
-- [🤖 Assistant IA](#-assistant-ia)
-- [🎬 Vidéo de présentation](#-vidéo-de-présentation)
-- [👥 Contributions individuelles](#-contributions-individuelles)
-- [📄 Licence](#-licence)
+- [📊 BigQuery Database](#-bigquery-database)
+- [🤖 AI Assistant](#-ai-assistant)
+- [🎬 Presentation Video](#-presentation-video)
+- [👥 Individual Contributions](#-individual-contributions)
+- [📄 License](#-license)
 
 ---
 
-## 🎯 Le problème
+## 🎯 The Problem
 
-> *"Les applications météo nous disent ce qui se passe dehors, mais ignorent complètement l'endroit où nous vivons réellement : l'intérieur de notre maison."*
+> *"Weather apps tell us what's happening outside, but completely ignore the place where we actually live: the inside of our home."*
 
-Une personne qui vit à Genève et qui part vite le matin n'a aucun moyen simple de savoir :
-- Si sa maison est confortable et saine
-- Quelle pièce aérer en priorité
-- S'il faut prendre un parapluie
-- Comment l'intérieur réagit aux conditions extérieures
+A person living in Geneva who rushes out in the morning has no simple way to know:
+- Whether their home is comfortable and healthy
+- Which room to ventilate first
+- Whether to bring an umbrella
+- How indoor conditions react to outdoor weather
 
 ---
 
-## 💡 Notre solution
+## 💡 Our Solution
 
-**Home Climate Companion** transforme un M5Stack Core2 équipé de capteurs en un véritable assistant maison contextuel.
+**Home Climate Companion** turns an M5Stack Core2 equipped with sensors into a truly contextual home assistant.
 
-### Scénario type
+### Typical Scenario
 
-Le matin, quand un mouvement est détecté dans le salon, le système peut dire :
+In the morning, the system can tell you:
 
-> *"Bonjour. Il fait 21 degrés dans le salon, l'humidité est correcte. Dehors il fait 12 degrés et il risque de pleuvoir cet après-midi, prends un parapluie."*
+> *"Good morning. It's 21°C in the living room, humidity is fine. Outside it's 12°C and rain is expected this afternoon — take an umbrella."*
 
-### Fonctionnalités clés
+### Key Features
 
-| Fonctionnalité | Description |
+| Feature | Description |
 |:--|:--|
-| 🌡️ **Monitoring multi-pièces** | Température, humidité, TVOC, eCO₂ dans 5 pièces (Salon, Chambre, Cuisine, Bureau, Balcon) |
-| 🚶 **Détection de présence** | Capteur PIR pour l'activité humaine avec annonces vocales automatiques |
-| 🌤️ **Météo extérieure** | Données temps réel + prévisions 3 jours via OpenWeatherMap |
-| ☁️ **Cloud Analytics** | Stockage dans BigQuery avec historique complet et requêtes analytiques |
-| 🗣️ **Assistant vocal IA** | Pipeline STT → Gemini → TTS directement sur le M5Stack |
-| 💬 **Chatbot web IA** | Assistant ChatGPT connecté à BigQuery sur le dashboard Streamlit |
-| 📊 **Dashboard web** | Interface Streamlit moderne avec visualisations temps réel et historiques |
-| 🔔 **Alertes intelligentes** | Notifications automatiques CO₂ élevé, humidité basse, pluie prévue |
+| 🌡️ **Multi-room monitoring** | Temperature and humidity across 5 rooms (Living Room, Bedroom, Kitchen, Office, Balcony) |
+| 🌤️ **Outdoor weather** | Real-time data + 3-day forecasts via OpenWeatherMap |
+| ☁️ **Cloud Analytics** | Storage in BigQuery with full history and analytical queries |
+| 🗣️ **Voice AI Assistant** | STT → Gemini → TTS pipeline directly on the M5Stack |
+| 💬 **Web AI Chatbot** | ChatGPT-powered assistant connected to BigQuery on the Streamlit dashboard |
+| 📊 **Web Dashboard** | Modern Streamlit interface with real-time and historical visualizations |
+| 🔔 **Smart Alerts** | Automatic notifications for low humidity, rain forecast, etc. |
 
 ---
 
@@ -78,193 +78,191 @@ Le matin, quand un mouvement est détecté dans le salon, le système peut dire 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│                        UTILISATEUR                                   │
-│   🌐 Dashboard Web (Streamlit)     🔊 M5Stack Core2 (écran + voix)  │
+│                            USER                                      │
+│   🌐 Web Dashboard (Streamlit)       🔊 M5Stack Core2 (screen+voice)│
 └─────────────┬──────────────────────────────────┬─────────────────────┘
               │                                  │
               │  HTTPS                           │  HTTPS
               ▼                                  ▼
-┌─────────────────────────┐    ┌────────────────────────────────────────┐
-│  VPS Infomaniak         │    │         Google Cloud Run               │
-│  (myhome.powerthink.ch) │    │                                        │
-│  Zakaria Charouite      │    │  ┌──────────────┐  ┌───────────────┐   │
-│   ┌─────────────────┐   │    │  │weather-service│  │ weather-voice │   │
-│   │  app.py         │   │    │  │ (data ingest) │  │ (STT)        │   │
-│   │  data_service   │   │    │  └──────────────┘  └───────────────┘   │
-│   │  chat_service   │   │    │  ┌──────────────┐  ┌───────────────┐   │
-│   │  (OpenAI GPT)   │   │    │  │ weather-ask  │  │ weather-resp  │   │
-│   └────────┬────────┘   │    │  │ (Gemini LLM) │  │ (TTS)        │   │
-│            │            │    │  └──────────────┘  └───────────────┘   │
-└────────────┼────────────┘    └────────────────┬───────────────────────┘
+┌─────────────────────────────┐    ┌────────────────────────────────────────┐
+│  Infomaniak VPS             │    │         Google Cloud Run               │
+│  (myhome.powerthink.ch)     │    │                                        │
+│  Zakaria Charouite          │    │  ┌──────────────┐  ┌───────────────┐   │
+│   ┌─────────────────┐       │    │  │weather-service│  │ weather-voice │   │
+│   │  app.py          │      │    │  │ (data ingest) │  │ (STT)        │   │
+│   │  data_service    │      │    │  └──────────────┘  └───────────────┘   │
+│   │  chat_service    │      │    │  ┌──────────────┐  ┌───────────────┐   │
+│   │  (OpenAI GPT)    │      │    │  │ weather-ask  │  │ weather-resp  │   │
+│   └────────┬─────────┘      │    │  │ (Gemini LLM) │  │ (TTS)        │   │
+│            │                │    │  └──────────────┘  └───────────────┘   │
+└────────────┼────────────────┘    └────────────────┬───────────────────────┘
              │                                  │
              ▼                                  ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │                     Google BigQuery                                   │
 │                                                                      │
 │   📋 indoor_readings          📋 weather_readings                     │
-│   (temp, humidity, tvoc,      (outdoor_temp, weather_main,           │
-│    eco2, motion, room)         forecast_day_1/2/3, location)         │
+│   (temp, humidity,            (outdoor_temp, weather_main,           │
+│    room)                       forecast_day_1/2/3, location)         │
 └──────────────────────────────────────────────────────────────────────┘
               ▲
               │
 ┌─────────────┴──────────────────────────────┐
 │         M5Stack Core2 (MicroPython)         │
 │                                             │
-│   🌡️ ENV III (temp + humidité)              │
-│   🚶 PIR (mouvement)                        │
-│   🎤 Microphone intégré                     │
-│   🔊 Speaker intégré                        │
-│   📡 WiFi (multi-réseau auto)               │
+│   🌡️ SHT30 (temperature + humidity)        │
+│   🎤 Built-in microphone                    │
+│   🔊 Built-in speaker                       │
+│   📡 WiFi (multi-network auto)              │
 └─────────────────────────────────────────────┘
 ```
 
-### Pipeline vocal (M5Stack)
+### Voice Pipeline (M5Stack)
 
 ```
-🎤 Enregistrement WAV (7s)
+🎤 WAV Recording (7s)
         │
         ▼
 ☁️ Cloud Run: weather-voice (Google Speech-to-Text)
         │
         ▼ transcription
-☁️ Cloud Run: weather-ask (Gemini 2.5 Flash → SQL → BigQuery → réponse)
+☁️ Cloud Run: weather-ask (Gemini 2.5 Flash → SQL → BigQuery → response)
         │
-        ▼ réponse texte
+        ▼ text response
 ☁️ Cloud Run: weather-resp (Google Text-to-Speech)
         │
-        ▼ audio WAV
-🔊 Lecture sur le speaker M5Stack
+        ▼ WAV audio
+🔊 Playback on M5Stack speaker
 ```
 
 ---
 
-## 📂 Structure du repo
+## 📂 Repository Structure
 
 ```
 Cloud_Project_Apple/
 │
-├── 📁 M5stack/                    # Code embarqué MicroPython
-│   ├── main.py                    # Programme principal M5Stack (~1800 lignes)
-│   └── weather_assets_resized/    # Assets météo (icônes PNG embarquées)
+├── 📁 M5stack/                    # Embedded MicroPython code
+│   ├── main.py                    # Main M5Stack program (~1800 lines)
+│   └── weather_assets_resized/    # Weather assets (embedded PNG icons)
 │
-├── 📁 backend/                    # Microservices Cloud Run
-│   ├── wheather-service.py        # Ingestion données capteurs → BigQuery
-│   ├── wheater-ask.py             # Pipeline question → Gemini SQL → BigQuery → réponse
+├── 📁 backend/                    # Cloud Run microservices
+│   ├── wheather-service.py        # Sensor data ingestion → BigQuery
+│   ├── wheater-ask.py             # Question → Gemini SQL → BigQuery → response
 │   ├── wheater-voice.py           # Speech-to-Text (Google Cloud Speech)
 │   ├── wheater-resp.py            # Text-to-Speech (Google Cloud TTS)
-│   ├── deploy.sh                  # Script de déploiement Cloud Run
-│   └── requirements.txt           # Dépendances Python backend
+│   ├── deploy.sh                  # Cloud Run deployment script
+│   └── requirements.txt           # Backend Python dependencies
 │
-├── 📁 Streamlit/                  # Dashboard web
-│   ├── app.py                     # Application Streamlit principale (~7000 lignes)
-│   ├── data_service.py            # Couche d'accès BigQuery
-│   ├── chat_service.py            # Chatbot IA (OpenAI GPT → SQL → BigQuery)
-│   ├── audio_endpoint.py          # Endpoint audio pour le dashboard
-│   ├── requirements.txt           # Dépendances Python frontend
-│   ├── assets/                    # Assets visuels (plan maison, etc.)
-│   └── .streamlit/                # Configuration Streamlit (secrets exclus)
+├── 📁 Streamlit/                  # Web dashboard
+│   ├── app.py                     # Main Streamlit application (~7000 lines)
+│   ├── data_service.py            # BigQuery data access layer
+│   ├── chat_service.py            # AI Chatbot (OpenAI GPT → SQL → BigQuery)
+│   ├── audio_endpoint.py          # Audio endpoint for the dashboard
+│   ├── requirements.txt           # Frontend Python dependencies
+│   ├── assets/                    # Visual assets (house plan, etc.)
+│   └── .streamlit/                # Streamlit configuration (secrets excluded)
 │
-├── .gitignore                     # Exclusion des secrets, venv, etc.
-└── readme.md                      # Ce fichier
+├── .gitignore                     # Exclusion of secrets, venv, etc.
+└── readme.md                      # This file
 ```
 
 ---
 
-## 🔧 Technologies utilisées
+## 🔧 Technologies Used
 
 ### Cloud & Backend
 
-| Technologie | Rôle |
+| Technology | Role |
 |:--|:--|
-| **Google Cloud Run** | Hébergement des 4 microservices backend (serverless) |
-| **VPS Infomaniak** | Hébergement de l'application web Streamlit (VPS de Zakaria Charouite) |
-| **Google BigQuery** | Data warehouse — stockage et analytics des données capteurs + météo |
-| **Google Cloud Speech-to-Text** | Transcription vocale depuis le M5Stack |
-| **Google Cloud Text-to-Speech** | Synthèse vocale des réponses IA |
-| **Google Gemini 2.5 Flash** | Génération SQL intelligente à partir de questions naturelles |
-| **OpenWeatherMap API** | Données météo temps réel et prévisions 3 jours |
-| **Functions Framework** | Framework HTTP pour les Cloud Functions déployées sur Cloud Run |
+| **Google Cloud Run** | Hosting of the 4 backend microservices (serverless) |
+| **Infomaniak VPS** | Hosting the Streamlit web application (Zakaria Charouite's VPS) |
+| **Google BigQuery** | Data warehouse — storage and analytics for sensor + weather data |
+| **Google Cloud Speech-to-Text** | Voice transcription from the M5Stack |
+| **Google Cloud Text-to-Speech** | Voice synthesis for AI responses |
+| **Google Gemini 2.5 Flash** | Intelligent SQL generation from natural language questions |
+| **OpenWeatherMap API** | Real-time weather data and 3-day forecasts |
+| **Functions Framework** | HTTP framework for Cloud Functions deployed on Cloud Run |
 
 ### Frontend
 
-| Technologie | Rôle |
+| Technology | Role |
 |:--|:--|
-| **Streamlit** | Framework du dashboard web interactif |
-| **Plotly** | Visualisations avancées (courbes, heatmaps, timelines) |
-| **OpenAI GPT-4.1-mini** | Chatbot IA du dashboard web connecté à BigQuery |
-| **CSS custom** | Design glassmorphism, animations, thème teal moderne |
+| **Streamlit** | Interactive web dashboard framework |
+| **Plotly** | Advanced visualizations (charts, heatmaps, timelines) |
+| **OpenAI GPT-4.1-mini** | AI chatbot on the web dashboard connected to BigQuery |
+| **Custom CSS** | Glassmorphism design, animations, modern teal theme |
 
-### IoT / Embarqué
+### IoT / Embedded
 
-| Technologie | Rôle |
+| Technology | Role |
 |:--|:--|
-| **M5Stack Core2** | Microcontrôleur avec écran tactile, speaker et micro |
-| **MicroPython (UIFlow)** | Langage de programmation embarqué |
-| **ENV III Unit** | Capteur température + humidité (Port A) |
-| **PIR Unit** | Capteur de mouvement infrarouge (Port B) |
-| **Imprimante 3D** | Support physique custom pour le M5Stack |
+| **M5Stack Core2** | Microcontroller with touchscreen, speaker and microphone |
+| **MicroPython (UIFlow)** | Embedded programming language |
+| **SHT30 Sensor** | Temperature + humidity sensor (built-in) |
+| **3D Printer** | Custom physical stand for the M5Stack |
 
 ---
 
-## 🚀 Déploiement
+## 🚀 Deployment
 
-### Prérequis
+### Prerequisites
 
-- Un compte **Google Cloud** avec un projet configuré
-- **gcloud CLI** installé et authentifié
+- A **Google Cloud** account with a configured project
+- **gcloud CLI** installed and authenticated
 - **Python 3.10+**
-- Un **M5Stack Core2** avec les capteurs ENV III et PIR
-- Une clé API **OpenWeatherMap** (gratuite)
-- Une clé API **OpenAI** (pour le chatbot web)
+- An **M5Stack Core2**
+- An **OpenWeatherMap** API key (free)
+- An **OpenAI** API key (for the web chatbot)
 
 ### 1. Backend — Cloud Run
 
-Les 4 microservices sont déployés sur Google Cloud Run via le script `deploy.sh`.
+The 4 microservices are deployed to Google Cloud Run via the `deploy.sh` script.
 
 ```bash
 cd backend
 
-# Déployer un service spécifique
+# Deploy a specific service
 ./deploy.sh voice      # Speech-to-Text
-./deploy.sh ask        # Question → Gemini → BigQuery → Réponse
+./deploy.sh ask        # Question → Gemini → BigQuery → Response
 ./deploy.sh resp       # Text-to-Speech
-./deploy.sh weather    # Ingestion données capteurs/météo
+./deploy.sh weather    # Sensor/weather data ingestion
 
-# Ou déployer tous les services d'un coup
+# Or deploy all services at once
 ./deploy.sh all
 ```
 
-Le script :
-1. Copie le fichier Python source dans un dossier temporaire
-2. Génère un `Procfile` pour le buildpack
-3. Déploie sur Cloud Run (région `europe-west6`, 512 Mi RAM)
+The script:
+1. Copies the Python source file into a temporary folder
+2. Generates a `Procfile` for the buildpack
+3. Deploys to Cloud Run (region `europe-west6`, 512 Mi RAM)
 
-> ⚠️ **Variables à configurer** dans les fichiers backend :
-> - `PROJECT_ID` : votre ID projet GCP
-> - `DATASET_ID` : nom du dataset BigQuery
-> - `API_KEY` : clé d'authentification pour les endpoints (à définir comme variable d'environnement en production)
+> ⚠️ **Variables to configure** in the backend files:
+> - `PROJECT_ID`: your GCP project ID
+> - `DATASET_ID`: BigQuery dataset name
+> - `API_KEY`: authentication key for the endpoints (set as an environment variable in production)
 
 ### 2. Frontend — Streamlit
 
 ```bash
-# Depuis la racine du projet
+# From the project root
 python -m venv .venv
 source .venv/bin/activate
 pip install -r Streamlit/requirements.txt
 
-# Lancement local
+# Local launch
 streamlit run Streamlit/app.py
 ```
 
-#### Configuration des secrets
+#### Secrets Configuration
 
-Créer le fichier `Streamlit/.streamlit/secrets.toml` :
+Create the file `Streamlit/.streamlit/secrets.toml`:
 
 ```toml
 bq_dataset = "weather_monitor"
 
 [gcp_service_account]
-project_id = "votre-projet-gcp"
+project_id = "your-gcp-project"
 type = "service_account"
 private_key_id = "..."
 private_key = "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
@@ -273,164 +271,156 @@ client_id = "..."
 auth_uri = "https://accounts.google.com/o/oauth2/auth"
 token_uri = "https://oauth2.googleapis.com/token"
 
-# Chatbot IA (optionnel)
+# AI Chatbot (optional)
 openai_api_key = "sk-..."
 openai_model = "gpt-4.1-mini"
 ```
 
-> 🔒 **Ne jamais commiter ce fichier !** Il est exclu via `.gitignore`.
+> 🔒 **Never commit this file!** It is excluded via `.gitignore`.
 
-#### Déploiement sur VPS Infomaniak
+#### Deployment on Infomaniak VPS
 
-L'application web est hébergée sur un **VPS Infomaniak** appartenant à **Zakaria Charouite**, accessible à l'adresse [myhome.powerthink.ch](https://myhome.powerthink.ch/).
+The web application is hosted on an **Infomaniak VPS** owned by **Zakaria Charouite**, accessible at [myhome.powerthink.ch](https://myhome.powerthink.ch/).
 
-1. Se connecter au VPS Infomaniak via SSH
-2. Cloner le repo et installer les dépendances
-3. Configurer les secrets dans `Streamlit/.streamlit/secrets.toml`
-4. Lancer l'application avec `streamlit run Streamlit/app.py --server.port 8501`
-5. Configurer un reverse proxy (Nginx) pour servir l'app sur le domaine `myhome.powerthink.ch` avec HTTPS
+1. Connect to the Infomaniak VPS via SSH
+2. Clone the repo and install dependencies
+3. Configure secrets in `Streamlit/.streamlit/secrets.toml`
+4. Launch the application with `streamlit run Streamlit/app.py --server.port 8501`
+5. Configure a reverse proxy (Nginx) to serve the app on the domain `myhome.powerthink.ch` with HTTPS
 
 ### 3. M5Stack — MicroPython
 
-1. Flasher le M5Stack Core2 avec le firmware **UIFlow** (v1.x)
-2. Ouvrir [flow.m5stack.com](https://flow.m5stack.com) et connecter le device
-3. Uploader `M5stack/main.py` sur le device
-4. Configurer les paramètres WiFi et API dans le code :
+1. Flash the M5Stack Core2 with the **UIFlow** firmware (v1.x)
+2. Open [flow.m5stack.com](https://flow.m5stack.com) and connect the device
+3. Upload `M5stack/main.py` to the device
+4. Configure WiFi and API settings in the code:
 
 ```python
-# Réseaux WiFi (dans main.py)
+# WiFi networks (in main.py)
 WIFI_NETWORKS = [
-    ('Votre_SSID_1', 'mot_de_passe_1'),
-    ('Votre_SSID_2', 'mot_de_passe_2'),
+    ('Your_SSID_1', 'password_1'),
+    ('Your_SSID_2', 'password_2'),
 ]
 
-# API OpenWeatherMap
-OW_API_KEY = 'votre_cle_openweathermap'
+# OpenWeatherMap API
+OW_API_KEY = 'your_openweathermap_key'
 
-# Endpoints Cloud Run (remplacer par vos URLs)
+# Cloud Run endpoints (replace with your URLs)
 CLOUD_HOST = 'weather-service-XXXXX.europe-west6.run.app'
 VOICE_HOST = 'weather-voice-XXXXX.europe-west6.run.app'
 ASK_HOST   = 'weather-ask-XXXXX.europe-west6.run.app'
 RESP_HOST  = 'weather-resp-XXXXX.europe-west6.run.app'
 ```
 
-5. Connecter les capteurs :
-   - **ENV III** → Port A
-   - **PIR** → Port B
-6. Redémarrer le M5Stack — il se connecte automatiquement au WiFi et commence à envoyer des données
+5. Restart the M5Stack — it automatically connects to WiFi and starts sending data
 
 ---
 
-## 📊 Base de données BigQuery
+## 📊 BigQuery Database
 
-Le dataset `weather_monitor` contient deux tables :
+The `weather_monitor` dataset contains two tables:
 
 ### `indoor_readings`
 
-| Colonne | Type | Description |
+| Column | Type | Description |
 |:--|:--|:--|
-| `event_time` | TIMESTAMP | Horodatage de la mesure |
-| `room` | STRING | Pièce (Salon, Chambre, Cuisine, Bureau, Balcon) |
-| `indoor_temp` | FLOAT | Température intérieure (°C) |
-| `indoor_humidity` | FLOAT | Humidité relative (%) |
-| `tvoc` | INTEGER | Composés organiques volatils (ppb) |
-| `eco2` | INTEGER | CO₂ équivalent (ppm) |
-| `motion_detected` | BOOLEAN | Mouvement détecté par le PIR |
+| `event_time` | TIMESTAMP | Measurement timestamp |
+| `room` | STRING | Room (Living Room, Bedroom, Kitchen, Office, Balcony) |
+| `indoor_temp` | FLOAT | Indoor temperature (°C) |
+| `indoor_humidity` | FLOAT | Relative humidity (%) |
 
 ### `weather_readings`
 
-| Colonne | Type | Description |
+| Column | Type | Description |
 |:--|:--|:--|
-| `event_time` | TIMESTAMP | Horodatage |
-| `location` | STRING | Ville (Geneva) |
-| `outdoor_temp` | FLOAT | Température extérieure (°C) |
-| `weather_main` | STRING | Condition principale (Clear, Clouds, Rain…) |
-| `weather_desc` | STRING | Description détaillée |
-| `forecast_day_1` | STRING | Prévision J+1 |
-| `forecast_day_2` | STRING | Prévision J+2 |
-| `forecast_day_3` | STRING | Prévision J+3 |
+| `event_time` | TIMESTAMP | Timestamp |
+| `location` | STRING | City (Geneva) |
+| `outdoor_temp` | FLOAT | Outdoor temperature (°C) |
+| `weather_main` | STRING | Main condition (Clear, Clouds, Rain…) |
+| `weather_desc` | STRING | Detailed description |
+| `forecast_day_1` | STRING | Day+1 forecast |
+| `forecast_day_2` | STRING | Day+2 forecast |
+| `forecast_day_3` | STRING | Day+3 forecast |
 
 ---
 
-## 🤖 Assistant IA
+## 🤖 AI Assistant
 
-Le projet intègre **deux assistants IA** complémentaires :
+The project integrates **two complementary AI assistants**:
 
-### 1. Assistant vocal (M5Stack)
+### 1. Voice Assistant (M5Stack)
 
-- **STT** : Google Cloud Speech-to-Text avec vocabulaire métier boosté (pièces, capteurs, météo)
-- **LLM** : Gemini 2.5 Flash génère une requête SQL sécurisée, l'exécute sur BigQuery, puis formule une réponse vocale courte
-- **TTS** : Google Cloud Text-to-Speech (voix `fr-FR-Standard-C`)
-- Exemples de questions vocales :
-  - *"Quelle est la température dans le salon ?"*
-  - *"Est-ce qu'il y a eu du mouvement dans la chambre ?"*
-  - *"Est-ce que je dois prendre un parapluie demain ?"*
+- **STT**: Google Cloud Speech-to-Text with boosted domain vocabulary (rooms, sensors, weather)
+- **LLM**: Gemini 2.5 Flash generates a secure SQL query, executes it on BigQuery, then formulates a short spoken response
+- **TTS**: Google Cloud Text-to-Speech (voice `fr-FR-Standard-C`)
+- Example voice questions:
+  - *"What's the temperature in the living room?"*
+  - *"Should I bring an umbrella tomorrow?"*
+  - *"Which room is the most humid right now?"*
 
-### 2. Chatbot web (Dashboard Streamlit)
+### 2. Web Chatbot (Streamlit Dashboard)
 
-- **LLM** : OpenAI GPT-4.1-mini
-- Connecté à BigQuery en lecture seule (requêtes `SELECT` uniquement, avec validation et sandboxing)
-- Exemples de questions textuelles :
-  - *"Quelle pièce était la plus humide hier ?"*
-  - *"Quelle pièce dois-je aérer en priorité ?"*
-  - *"Compare la température intérieure et extérieure cette semaine"*
-
----
-
-## 🎬 Vidéo de présentation
-
-📹 **Lien YouTube** : [https://www.youtube.com/watch?v=XXXXXXX](https://www.youtube.com/watch?v=XXXXXXX)
-
-> *Remplacer par le lien définitif de la vidéo.*
-
-La vidéo présente :
-1. **Le problème** — Les apps météo ignorent l'intérieur de nos maisons
-2. **La solution** — Home Climate Companion : IoT + Cloud + IA vocale
-3. **Démo M5Stack** — Navigation multi-pièces, capteurs, météo, assistant vocal
-4. **Démo Dashboard** — Historique BigQuery, confort par pièce, alertes, chatbot IA
-5. **La valeur** — Un petit assistant maison qui connecte météo, confort et activité humaine
+- **LLM**: OpenAI GPT-4.1-mini
+- Connected to BigQuery in read-only mode (`SELECT` queries only, with validation and sandboxing)
+- Example text questions:
+  - *"Which room was the most humid yesterday?"*
+  - *"Which room should I ventilate first?"*
+  - *"Compare indoor and outdoor temperature this week"*
 
 ---
 
-## 👥 Contributions individuelles
+## 🎬 Presentation Video
+
+📹 **YouTube Link**: [https://youtu.be/OHyXnc3Lq3s](https://youtu.be/OHyXnc3Lq3s)
+
+The video presents:
+1. **The Problem** — Weather apps ignore the inside of our homes
+2. **The Solution** — Home Climate Companion: IoT + Cloud + Voice AI
+3. **M5Stack Demo** — Multi-room navigation, sensors, weather, voice assistant
+4. **Dashboard Demo** — BigQuery history, room comfort, alerts, AI chatbot
+5. **The Value** — A small home assistant that connects weather, comfort and human activity
+
+---
+
+## 👥 Individual Contributions
 
 ### Zakaria Charouite
 
-| Domaine | Détail |
+| Area | Details |
 |:--|:--|
-| ☁️ **Backend Cloud** | Développement des 4 microservices Cloud Run (ingestion, STT, LLM/SQL, TTS) |
-| 🗄️ **Infrastructure Cloud** | Configuration GCP : BigQuery (schéma, tables), Cloud Run (déploiement, permissions), APIs |
-| 🌐 **Hébergement web** | Hébergement de l'app Streamlit sur son VPS Infomaniak personnel (myhome.powerthink.ch) |
-| 🔧 **Script de déploiement** | `deploy.sh` — automatisation du build et déploiement Cloud Run |
-| 🤖 **Pipeline IA vocal** | Intégration Gemini 2.5 Flash pour la génération SQL sécurisée + pipeline vocal complet |
-| 📊 **Frontend (partiel)** | Contributions au dashboard Streamlit : data service, intégration BigQuery, chatbot IA |
-| 🔌 **Code M5Stack** | Développement du firmware MicroPython (capteurs, envoi cloud, interface, voice pipeline) |
+| ☁️ **Cloud Backend** | Development of the 4 Cloud Run microservices (ingestion, STT, LLM/SQL, TTS) |
+| 🗄️ **Cloud Infrastructure** | GCP configuration: BigQuery (schema, tables), Cloud Run (deployment, permissions), APIs |
+| 🌐 **Web Hosting** | Hosting the Streamlit app on his personal Infomaniak VPS (myhome.powerthink.ch) |
+| 🔧 **Deployment Script** | `deploy.sh` — automated Cloud Run build and deployment |
+| 🤖 **Voice AI Pipeline** | Gemini 2.5 Flash integration for secure SQL generation + full voice pipeline |
+| 📊 **Frontend (partial)** | Contributions to the Streamlit dashboard: data service, BigQuery integration, AI chatbot |
+| 🔌 **M5Stack Code** | MicroPython firmware development (sensors, cloud upload, interface, voice pipeline) |
 
 ### Lucas Menoni
 
-| Domaine | Détail |
+| Area | Details |
 |:--|:--|
-| 🎨 **Frontend Streamlit** | Design et développement de l'interface web complète (UI/UX, CSS glassmorphism, animations, visualisations Plotly) |
-| 💡 **Conception du projet** | Idéation du concept, définition des scénarios d'usage et du storytelling |
-| 🖨️ **Support 3D** | Conception et impression 3D du support physique pour le M5Stack |
-| 🎬 **Vidéo** | Réalisation, tournage et montage de la vidéo de présentation YouTube |
-| 📐 **Design des pages** | Architecture des sections du dashboard : Today At Home, Room Comfort, Presence Timeline, etc. |
+| 🎨 **Streamlit Frontend** | Design and development of the complete web interface (UI/UX, CSS glassmorphism, animations, Plotly visualizations) |
+| 💡 **Project Conception** | Ideation of the concept, definition of use cases and storytelling |
+| 🖨️ **3D Stand** | Design and 3D printing of the physical stand for the M5Stack |
+| 🎬 **Video** | Production, filming and editing of the YouTube presentation video |
+| 📐 **Page Design** | Architecture of the dashboard sections: Today At Home, Room Comfort, Presence Timeline, etc. |
 
 ---
 
-## 🔗 Liens
+## 🔗 Links
 
-| Ressource | URL |
+| Resource | URL |
 |:--|:--|
-| 🌐 Application live | [myhome.powerthink.ch](https://myhome.powerthink.ch/) — hébergée sur VPS Infomaniak (Zakaria Charouite) |
-| 🎬 Vidéo YouTube | [Lien vidéo](https://www.youtube.com/watch?v=XXXXXXX) |
-| 📦 Repository GitHub | [github.com/Zak203/project-weather-app](https://github.com/Zak203/project-weather-app.git) |
+| 🌐 Live Application | [myhome.powerthink.ch](https://myhome.powerthink.ch/) — hosted on Infomaniak VPS (Zakaria Charouite) |
+| 🎬 YouTube Video | [Watch the video](https://youtu.be/OHyXnc3Lq3s) |
+| 📦 GitHub Repository | [github.com/Zak203/project-weather-app](https://github.com/Zak203/project-weather-app.git) |
 
 ---
 
-## 📄 Licence
+## 📄 License
 
-Projet académique — HEC Lausanne / UNIL — Cloud Computing 2025.
+Academic project — HEC Lausanne / UNIL — Cloud Computing 2025.
 
 ---
 
@@ -438,6 +428,6 @@ Projet académique — HEC Lausanne / UNIL — Cloud Computing 2025.
 
 *"This is not just a weather monitor. It is a small home assistant that connects weather, comfort and human activity."*
 
-**⌂ Home Climate Companion** — Fait avec ❤️ à Lausanne
+**⌂ Home Climate Companion** — Made with ❤️ in Lausanne
 
 </div>
