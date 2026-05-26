@@ -31,6 +31,7 @@ WIFI_NETWORKS = [
     ('Sunrise_2.4GHz_8E1A20', '7tgH1w4EZy3q'),
     ('Zakaria',               '12345678'),
     ('iot-unil',              '4u6uch4hpY9pJ2f9'),
+    ('Sunrise_Wi-Fi_3643669', 'vm2wyLwyncg9')
 ]
 
 _wlan = network.WLAN(network.STA_IF)
@@ -291,7 +292,7 @@ def _ensure_weather_assets():
 boot_msg = M5Label('Initialisation...', x=70, y=108, color=C_MUT, font=FONT_MONT_14)
 
 # ── HEADER (top app bar) ─────────────────────────────
-h_app  = M5Label('WEATHER',  x=8,   y=4,  color=C_ACCENT, font=FONT_MONT_14)
+h_app  = M5Label('My Home',  x=8,   y=4,  color=C_ACCENT, font=FONT_MONT_14)
 h_room = M5Label('Salon',    x=92,  y=4,  color=C_PRI,    font=FONT_MONT_14)
 h_time = M5Label('--:--',    x=222, y=4,  color=C_PRI,    font=FONT_MONT_14)
 h_dot  = M5Label('o',        x=300, y=4,  color=C_ERR,    font=FONT_MONT_14)
@@ -397,13 +398,23 @@ vc_r_tag  = M5Label('',  x=8, y=154, color=C_DIM, font=FONT_MONT_10)
 vc_r1     = M5Label('',  x=8, y=170, color=C_OK,  font=FONT_MONT_10)
 vc_r2     = M5Label('',  x=8, y=184, color=C_OK,  font=FONT_MONT_10)
 
-# ── PAGE 6 — WIFI SELECTOR ───────────────────────────
+# ── PAGE 6 — WIFI SELECTOR (widgets dynamiques selon WIFI_NETWORKS) ──
 wf_title  = M5Label('Choix du reseau WiFi',           x=8, y=58, color=C_ACCENT, font=FONT_MONT_14)
 wf_sub    = M5Label('A : haut   B : connecter   C : bas', x=8, y=80, color=C_MUT, font=FONT_MONT_10)
-wf_n0   = M5Label('1. ' + WIFI_NETWORKS[0][0][:28], x=8, y=104, color=C_PRI, font=FONT_MONT_14)
-wf_n1   = M5Label('2. ' + WIFI_NETWORKS[1][0][:28], x=8, y=132, color=C_PRI, font=FONT_MONT_14)
-wf_n2   = M5Label('3. ' + WIFI_NETWORKS[2][0][:28], x=8, y=160, color=C_PRI, font=FONT_MONT_14)
-wf_status = M5Label('', x=8, y=190, color=C_MUT, font=FONT_MONT_10)
+
+# Crée 1 label par réseau, espacé verticalement
+wf_labels = []
+_wf_y_start = 104
+_wf_y_step  = 22   # serré pour caser jusqu'à ~5 réseaux dans la zone
+for _wi, (_ssid, _) in enumerate(WIFI_NETWORKS):
+    _wf_y = _wf_y_start + _wi * _wf_y_step
+    _lbl = M5Label('  ' + str(_wi + 1) + '. ' + _ssid[:28],
+                   x=8, y=_wf_y, color=C_PRI, font=FONT_MONT_14)
+    wf_labels.append(_lbl)
+
+# Status en bas, placé après le dernier réseau
+_wf_status_y = min(220, _wf_y_start + len(WIFI_NETWORKS) * _wf_y_step + 6)
+wf_status = M5Label('', x=8, y=_wf_status_y, color=C_MUT, font=FONT_MONT_10)
 
 # ── GROUPES PAR PAGE ─────────────────────────────────
 PAGES = [
@@ -415,7 +426,7 @@ PAGES = [
      cl_ni, cl_nw, cl_hint],                                                  # CLOUD
     [st_l0, st_v0, st_l1, st_v1, st_l2, st_v2, st_l3, st_v3, st_hint],        # SETTINGS
     [vc_status, vc_step, vc_spin, vc_q_tag, vc_q1, vc_q2, vc_r_tag, vc_r1, vc_r2],  # VOICE
-    [wf_title, wf_sub, wf_n0, wf_n1, wf_n2, wf_status],                       # WIFI
+    [wf_title, wf_sub, wf_status] + wf_labels,                                # WIFI (dynamic)
 ]
 
 BTN_MAP = {
@@ -1110,8 +1121,10 @@ def _draw_page():
         _draw_wifi_sel()
 
 def _draw_wifi_sel():
-    labels = [wf_n0, wf_n1, wf_n2]
-    for i in range(len(WIFI_NETWORKS)):
+    # Utilise la liste dynamique wf_labels (fonctionne avec N réseaux)
+    labels = wf_labels
+    n = min(len(WIFI_NETWORKS), len(labels))
+    for i in range(n):
         active = (wifi_sel_idx == i)
         # Préfixe ">" si actif, sinon espace
         prefix = '> ' if active else '  '
@@ -1119,20 +1132,44 @@ def _draw_wifi_sel():
         labels[i].set_text_color(C_ACCENT if active else C_MUT)
 
 def _wifi_sel_connect():
+    """Connexion à un WiFi sélectionné avec compte à rebours DYNAMIQUE.
+    Timeout total 4s — sort dès que connecté (souvent < 2s)."""
     global wifi_ok, current_page
+    if wifi_sel_idx >= len(WIFI_NETWORKS):
+        return
     ssid, pw = WIFI_NETWORKS[wifi_sel_idx]
-    wf_status.set_text('Connexion a ' + ssid[:22] + '...')
-    wf_status.set_text_color(C_WARN)
-    if _wifi_try_connect(ssid, pw, timeout_s=10):
+
+    # Lance la connexion
+    try:    wifiCfg.doConnect(ssid, pw)
+    except: pass
+
+    # Boucle countdown 4 → 1 (mise à jour visuelle chaque seconde)
+    connected = False
+    for sec_left in range(4, 0, -1):
+        wf_status.set_text('Connexion ' + ssid[:16] + '... ' + str(sec_left) + 's')
+        wf_status.set_text_color(C_WARN)
+        start = time.ticks_ms()
+        while time.ticks_diff(time.ticks_ms(), start) < 1000:
+            try:
+                if _wlan.isconnected():
+                    connected = True
+                    break
+            except: pass
+            time.sleep_ms(200)
+        if connected:
+            break
+
+    if connected:
         wifi_ok = True
         wf_status.set_text('Connecte ! ' + ssid[:20])
         wf_status.set_text_color(C_OK)
-        sync_ntp()
-        wait_ms(700)
-        current_page = prev_page
+        try:    sync_ntp()
+        except: pass
+        wait_ms(600)
+        current_page = prev_page if prev_page != PAGE_WIFI_SEL else PAGE_HOME
         show_page()
     else:
-        wf_status.set_text('Echec. Reessaie.')
+        wf_status.set_text('Echec ' + ssid[:18] + '. A/C : autre, B : retenter.')
         wf_status.set_text_color(C_ERR)
 
 def _draw_settings():
@@ -1183,24 +1220,51 @@ def check_wifi():
         try:    wifi_ok = _wlan.isconnected()
         except: pass
 
+def _wifi_try_connect_with_countdown(ssid, password, total_s=4):
+    """Connecte avec un compte à rebours DYNAMIQUE affiché à l'écran.
+    Retourne dès que connecté (peut être < 1s si le WiFi est bon)."""
+    try:    wifiCfg.doConnect(ssid, password)
+    except: pass
+
+    # Poll toutes les 250ms, met à jour le countdown chaque seconde
+    for sec_left in range(total_s, 0, -1):
+        boot_status('WiFi ' + ssid[:20] + '... ' + str(sec_left) + 's', C_WARN)
+        start = time.ticks_ms()
+        while time.ticks_diff(time.ticks_ms(), start) < 1000:
+            try:
+                if _wlan.isconnected():
+                    return True
+            except: pass
+            time.sleep_ms(250)
+    # Dernière vérification
+    try:    return _wlan.isconnected()
+    except: return False
+
+
 def wifi_auto_connect():
+    """Tente UNIQUEMENT le 1er WiFi de la liste rapidement (4s max).
+    Si ça échoue, l'utilisateur sera basculé sur la page WiFi pour choisir lui-même."""
     global wifi_ok
 
-    # Si UIFlow a deja connecte le WiFi, on garde cette connexion.
+    # Déjà connecté (UIFlow / précédent) → on garde
     check_wifi()
     if wifi_ok:
         boot_status('WiFi deja connecte', C_OK)
         return True
 
-    for ssid, pw in WIFI_NETWORKS:
-        boot_status('WiFi: ' + ssid[:28], C_WARN)
-        if _wifi_try_connect(ssid, pw, timeout_s=5):
-            wifi_ok = True
-            boot_status('WiFi connecte', C_OK)
-            return True
+    if not WIFI_NETWORKS:
+        wifi_ok = False
+        return False
+
+    # Tentative rapide sur le 1er réseau seulement
+    ssid, pw = WIFI_NETWORKS[0]
+    if _wifi_try_connect_with_countdown(ssid, pw, total_s=4):
+        wifi_ok = True
+        boot_status('WiFi OK : ' + ssid[:22], C_OK)
+        return True
 
     wifi_ok = False
-    boot_status('WiFi hors ligne', C_ERR)
+    boot_status('Choisis ton WiFi (A/C/B)', C_ERR)
     return False
 
 def sync_ntp():
@@ -1213,39 +1277,70 @@ def sync_ntp():
 # ╔══════════════════════════════════════════════════════╗
 # ║                  OPENWEATHER                         ║
 # ╚══════════════════════════════════════════════════════╝
+def _fetch_with_retry(url, retries=2):
+    """GET avec retry, GC avant, et retourne (json_dict, error_str_or_None)."""
+    import gc
+    last_err = 'unknown'
+    for attempt in range(retries + 1):
+        r = None
+        try:
+            gc.collect()
+            r = urequests.get(url)
+            status = getattr(r, 'status_code', 200)
+            if status != 200:
+                last_err = 'HTTP ' + str(status)
+                safe_close(r)
+                continue
+            d = r.json()
+            safe_close(r)
+            return d, None
+        except Exception as exc:
+            last_err = type(exc).__name__ + ': ' + str(exc)[:30]
+            safe_close(r)
+        time.sleep_ms(400)
+    return None, last_err
+
+
 def fetch_weather():
     global outdoor_temp, weather_main, weather_desc, last_api_time
-    r = None
+    url = ('http://api.openweathermap.org/data/2.5/weather?lat=' + LAT +
+           '&lon=' + LON + '&appid=' + OW_API_KEY + '&units=metric&lang=fr')
+    d, err = _fetch_with_retry(url)
+    if err:
+        outdoor_temp = '--'
+        weather_main = err[:24]   # affiche l'erreur réelle (ex: "ENOMEM", "OSError")
+        weather_desc = '--'
+        return
     try:
-        url = ('http://api.openweathermap.org/data/2.5/weather?lat=' + LAT +
-               '&lon=' + LON + '&appid=' + OW_API_KEY + '&units=metric&lang=fr')
-        r = urequests.get(url)
-        d = r.json()
         outdoor_temp  = str(round(d['main']['temp'], 1))
         weather_main  = str(d['weather'][0]['main'])
         weather_desc  = str(d['weather'][0]['description'])
         last_api_time = now_str()
-    except:
-        outdoor_temp = '--'; weather_main = 'API ERR'; weather_desc = '--'
-    finally:
-        safe_close(r)
+    except Exception as exc:
+        outdoor_temp = '--'
+        weather_main = 'PARSE ' + type(exc).__name__[:12]
+        weather_desc = '--'
+
 
 def fetch_forecast():
     global forecast_1, forecast_2, forecast_3, last_api_time
-    r = None
+    url = ('http://api.openweathermap.org/data/2.5/forecast?lat=' + LAT +
+           '&lon=' + LON + '&appid=' + OW_API_KEY + '&units=metric&lang=fr')
+    d, err = _fetch_with_retry(url)
+    if err:
+        forecast_1 = err[:20]
+        forecast_2 = '--'
+        forecast_3 = '--'
+        return
     try:
-        url = ('http://api.openweathermap.org/data/2.5/forecast?lat=' + LAT +
-               '&lon=' + LON + '&appid=' + OW_API_KEY + '&units=metric&lang=fr')
-        r = urequests.get(url)
-        d = r.json()
         lst = d['list']
         def fmt(i): return str(int(lst[i]['main']['temp'])) + 'C  ' + lst[i]['weather'][0]['main']
         forecast_1 = fmt(8); forecast_2 = fmt(16); forecast_3 = fmt(24)
         last_api_time = now_str()
-    except:
-        forecast_1 = 'ERR'; forecast_2 = '--'; forecast_3 = '--'
-    finally:
-        safe_close(r)
+    except Exception as exc:
+        forecast_1 = 'PARSE ' + type(exc).__name__[:12]
+        forecast_2 = '--'
+        forecast_3 = '--'
 
 def do_weather_fetch():
     global outdoor_temp, weather_main, weather_desc, forecast_1, forecast_2, forecast_3
@@ -1344,19 +1439,37 @@ def send_indoor():
     cloud_status = 'Indoor ' + (str(code) if code else 'EXC'); return False
 
 def send_weather():
+    """Envoie la météo au cloud UNIQUEMENT si elle a vraiment été récupérée.
+    Sinon on skip — évite de polluer BigQuery avec des 0.0°C bidon."""
     global cloud_status, last_cloud_send
-    if not wifi_ok: cloud_status = 'No WiFi'; return False
+    if not wifi_ok:
+        cloud_status = 'No WiFi'
+        return False
+    # Skip si pas de vraie température récupérée (évite de poster 0.0)
+    if outdoor_temp == '--' or outdoor_temp == '':
+        cloud_status = 'Weather skip (no data)'
+        return False
+    try:
+        temp_val = float(outdoor_temp)
+    except (ValueError, TypeError):
+        cloud_status = 'Weather skip (bad data)'
+        return False
+
     code, _ = _https_post(CLOUD_HOST, '/?type=weather', {
         'location'      : 'Geneva',
-        'outdoor_temp'  : float(outdoor_temp) if outdoor_temp != '--' else 0.0,
+        'outdoor_temp'  : temp_val,
         'weather_main'  : str(weather_main),
         'weather_desc'  : str(weather_desc),
         'forecast_day_1': str(forecast_1),
         'forecast_day_2': str(forecast_2),
         'forecast_day_3': str(forecast_3),
     })
-    if code == 200: cloud_status = 'Weather OK'; last_cloud_send = now_str(); return True
-    cloud_status = 'Weather ' + (str(code) if code else 'EXC'); return False
+    if code == 200:
+        cloud_status = 'Weather OK'
+        last_cloud_send = now_str()
+        return True
+    cloud_status = 'Weather ' + (str(code) if code else 'EXC')
+    return False
 
 def send_all():
     global cloud_status, last_cloud_send
