@@ -28,10 +28,10 @@ if btnA.isPressed():
 
 # Liste des réseaux (ordre = priorité)
 WIFI_NETWORKS = [
-    ('Sunrise_2.4GHz_8E1A20', '7tgH1w4EZy3q'),
-    ('Zakaria',               '12345678'),
+    ('Sunrise_2.4GHz_8E1A20', 'xxx'),
+    ('Zakaria',               'xxx'),
     ('iot-unil',              '4u6uch4hpY9pJ2f9'),
-    ('Sunrise_Wi-Fi_3643669', 'vm2wyLwyncg9')
+    ('Sunrise_Wi-Fi_3643669', 'xxx')
 ]
 
 _wlan = network.WLAN(network.STA_IF)

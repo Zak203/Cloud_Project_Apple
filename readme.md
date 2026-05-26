@@ -6,8 +6,6 @@
 
 [![Live App](https://img.shields.io/badge/🌐_Live_App-myhome.powerthink.ch-0d9488?style=for-the-badge)](https://myhome.powerthink.ch/)
 [![Video](https://img.shields.io/badge/🎬_Video-YouTube-red?style=for-the-badge)](https://www.youtube.com/watch?v=XXXXXXX)
-[![GCP](https://img.shields.io/badge/Cloud-Google_Cloud-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)](https://cloud.google.com/)
-[![M5Stack](https://img.shields.io/badge/IoT-M5Stack_Core2-1A1A1A?style=for-the-badge)](https://m5stack.com/)
 
 ---
 
@@ -87,9 +85,9 @@ Le matin, quand un mouvement est détecté dans le salon, le système peut dire 
               │  HTTPS                           │  HTTPS
               ▼                                  ▼
 ┌─────────────────────────┐    ┌────────────────────────────────────────┐
-│   Streamlit Cloud       │    │         Google Cloud Run               │
-│   (myhome.powerthink.ch)│    │                                        │
-│                         │    │  ┌──────────────┐  ┌───────────────┐   │
+│  VPS Infomaniak         │    │         Google Cloud Run               │
+│  (myhome.powerthink.ch) │    │                                        │
+│  Zakaria Charouite      │    │  ┌──────────────┐  ┌───────────────┐   │
 │   ┌─────────────────┐   │    │  │weather-service│  │ weather-voice │   │
 │   │  app.py         │   │    │  │ (data ingest) │  │ (STT)        │   │
 │   │  data_service   │   │    │  └──────────────┘  └───────────────┘   │
@@ -179,6 +177,7 @@ Cloud_Project_Apple/
 | Technologie | Rôle |
 |:--|:--|
 | **Google Cloud Run** | Hébergement des 4 microservices backend (serverless) |
+| **VPS Infomaniak** | Hébergement de l'application web Streamlit (VPS de Zakaria Charouite) |
 | **Google BigQuery** | Data warehouse — stockage et analytics des données capteurs + météo |
 | **Google Cloud Speech-to-Text** | Transcription vocale depuis le M5Stack |
 | **Google Cloud Text-to-Speech** | Synthèse vocale des réponses IA |
@@ -281,12 +280,15 @@ openai_model = "gpt-4.1-mini"
 
 > 🔒 **Ne jamais commiter ce fichier !** Il est exclu via `.gitignore`.
 
-#### Déploiement sur Streamlit Cloud
+#### Déploiement sur VPS Infomaniak
 
-1. Connecter le repo GitHub à [share.streamlit.io](https://share.streamlit.io)
-2. Configurer le main file : `Streamlit/app.py`
-3. Ajouter les secrets dans l'interface Streamlit Cloud (Settings → Secrets)
-4. Configurer un domaine custom si souhaité (ex: `myhome.powerthink.ch`)
+L'application web est hébergée sur un **VPS Infomaniak** appartenant à **Zakaria Charouite**, accessible à l'adresse [myhome.powerthink.ch](https://myhome.powerthink.ch/).
+
+1. Se connecter au VPS Infomaniak via SSH
+2. Cloner le repo et installer les dépendances
+3. Configurer les secrets dans `Streamlit/.streamlit/secrets.toml`
+4. Lancer l'application avec `streamlit run Streamlit/app.py --server.port 8501`
+5. Configurer un reverse proxy (Nginx) pour servir l'app sur le domaine `myhome.powerthink.ch` avec HTTPS
 
 ### 3. M5Stack — MicroPython
 
@@ -398,6 +400,7 @@ La vidéo présente :
 |:--|:--|
 | ☁️ **Backend Cloud** | Développement des 4 microservices Cloud Run (ingestion, STT, LLM/SQL, TTS) |
 | 🗄️ **Infrastructure Cloud** | Configuration GCP : BigQuery (schéma, tables), Cloud Run (déploiement, permissions), APIs |
+| 🌐 **Hébergement web** | Hébergement de l'app Streamlit sur son VPS Infomaniak personnel (myhome.powerthink.ch) |
 | 🔧 **Script de déploiement** | `deploy.sh` — automatisation du build et déploiement Cloud Run |
 | 🤖 **Pipeline IA vocal** | Intégration Gemini 2.5 Flash pour la génération SQL sécurisée + pipeline vocal complet |
 | 📊 **Frontend (partiel)** | Contributions au dashboard Streamlit : data service, intégration BigQuery, chatbot IA |
@@ -419,9 +422,9 @@ La vidéo présente :
 
 | Ressource | URL |
 |:--|:--|
-| 🌐 Application live | [myhome.powerthink.ch](https://myhome.powerthink.ch/) |
+| 🌐 Application live | [myhome.powerthink.ch](https://myhome.powerthink.ch/) — hébergée sur VPS Infomaniak (Zakaria Charouite) |
 | 🎬 Vidéo YouTube | [Lien vidéo](https://www.youtube.com/watch?v=XXXXXXX) |
-| 📦 Repository GitHub | *(ce repo)* |
+| 📦 Repository GitHub | [github.com/Zak203/project-weather-app](https://github.com/Zak203/project-weather-app.git) |
 
 ---
 
