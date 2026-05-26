@@ -64,13 +64,14 @@ In the morning, the system can tell you:
 
 | Feature | Description |
 |:--|:--|
-| 🌡️ **Multi-room monitoring** | Temperature and humidity across 5 rooms (Living Room, Bedroom, Kitchen, Office, Balcony) |
+| 🌡️ **Multi-room monitoring** | Temperature, humidity, TVOC, eCO₂ across 5 rooms (Living Room, Bedroom, Kitchen, Office, Balcony) |
+| 🚶 **Presence detection** | PIR infrared motion sensor for human activity with automatic voice announcements |
 | 🌤️ **Outdoor weather** | Real-time data + 3-day forecasts via OpenWeatherMap |
 | ☁️ **Cloud Analytics** | Storage in BigQuery with full history and analytical queries |
 | 🗣️ **Voice AI Assistant** | STT → Gemini → TTS pipeline directly on the M5Stack |
 | 💬 **Web AI Chatbot** | ChatGPT-powered assistant connected to BigQuery on the Streamlit dashboard |
 | 📊 **Web Dashboard** | Modern Streamlit interface with real-time and historical visualizations |
-| 🔔 **Smart Alerts** | Automatic notifications for low humidity, rain forecast, etc. |
+| 🔔 **Smart Alerts** | Automatic notifications for high CO₂, low humidity, rain forecast, etc. |
 
 ---
 
@@ -102,15 +103,17 @@ In the morning, the system can tell you:
 │                     Google BigQuery                                   │
 │                                                                      │
 │   📋 indoor_readings          📋 weather_readings                     │
-│   (temp, humidity,            (outdoor_temp, weather_main,           │
-│    room)                       forecast_day_1/2/3, location)         │
+│   (temp, humidity, tvoc,      (outdoor_temp, weather_main,           │
+│    eco2, motion, room)         forecast_day_1/2/3, location)         │
 └──────────────────────────────────────────────────────────────────────┘
               ▲
               │
 ┌─────────────┴──────────────────────────────┐
 │         M5Stack Core2 (MicroPython)         │
 │                                             │
-│   🌡️ SHT30 (temperature + humidity)        │
+│   🌡️ ENV III (temp + humidity)              │
+│   🌬️ TVOC / eCO₂ (air quality)             │
+│   🚶 PIR (motion detection)                 │
 │   🎤 Built-in microphone                    │
 │   🔊 Built-in speaker                       │
 │   📡 WiFi (multi-network auto)              │
@@ -199,7 +202,9 @@ Cloud_Project_Apple/
 |:--|:--|
 | **M5Stack Core2** | Microcontroller with touchscreen, speaker and microphone |
 | **MicroPython (UIFlow)** | Embedded programming language |
-| **SHT30 Sensor** | Temperature + humidity sensor (built-in) |
+| **ENV III Unit** | Temperature + humidity sensor (Port A) |
+| **PIR Unit** | Infrared motion sensor (Port B) |
+| **TVOC/eCO₂ Sensor** | Air quality monitoring (volatile organic compounds + CO₂ equivalent) |
 | **3D Printer** | Custom physical stand for the M5Stack |
 
 ---
@@ -211,7 +216,7 @@ Cloud_Project_Apple/
 - A **Google Cloud** account with a configured project
 - **gcloud CLI** installed and authenticated
 - **Python 3.10+**
-- An **M5Stack Core2**
+- An **M5Stack Core2** with ENV III, PIR, and TVOC/eCO₂ sensors
 - An **OpenWeatherMap** API key (free)
 - An **OpenAI** API key (for the web chatbot)
 
@@ -328,6 +333,9 @@ The `weather_monitor` dataset contains two tables:
 | `room` | STRING | Room (Living Room, Bedroom, Kitchen, Office, Balcony) |
 | `indoor_temp` | FLOAT | Indoor temperature (°C) |
 | `indoor_humidity` | FLOAT | Relative humidity (%) |
+| `tvoc` | INTEGER | Total volatile organic compounds (ppb) |
+| `eco2` | INTEGER | CO₂ equivalent (ppm) |
+| `motion_detected` | BOOLEAN | Motion detected by PIR sensor |
 
 ### `weather_readings`
 
@@ -355,8 +363,9 @@ The project integrates **two complementary AI assistants**:
 - **TTS**: Google Cloud Text-to-Speech (voice `fr-FR-Standard-C`)
 - Example voice questions:
   - *"What's the temperature in the living room?"*
+  - *"Was there any motion in the bedroom?"*
   - *"Should I bring an umbrella tomorrow?"*
-  - *"Which room is the most humid right now?"*
+  - *"Which room has the highest CO₂ right now?"*
 
 ### 2. Web Chatbot (Streamlit Dashboard)
 
